@@ -19,7 +19,7 @@ Resift takes a second look: for each job requirement, it shows the resume line t
 - [x] Candidate summaries
 - [x] Role-specific interview questions
 - [x] Interview controller that picks the next move and updates evidence live
-- [x] Blind mode: the AI never sees names, emails or colleges
+- [x] Blind mode: masks names, emails, education lines and gendered words before calling the AI
 - [x] Map interview notes to requirements and list what was not assessed
 - [x] Standard evaluation report
 - [x] Plain-English questions over the candidate pool

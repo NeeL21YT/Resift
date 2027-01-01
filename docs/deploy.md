@@ -32,7 +32,7 @@
 4. Walk the golden path in Demo mode:
    - Load sample candidate groups (`All must-haves evidenced`, `1–2 to check`, `3 or more to check`).
    - Open `Arjun Das (fictional)` (`resume-06`) and check the `Date Conflict` flag and highlighted `R1` line.
-   - Start interview → enter a vague answer → verify `Probe` + live row update.
+   - Start interview → copy the exact vague answer (and subsequent scripted answers) from `code/demo-script.md` (demo mode only replays cached inputs) → verify `Probe` + live row update.
    - Open `Evaluation & Report` → generate report → download `.md`.
    - Ask `"Who is best?"` in **Ask the pool** → confirm ranking refusal + clickable sources.
    - Toggle **Blind mode** ON → confirm names, email, education, and quotes are masked.
