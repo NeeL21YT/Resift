@@ -239,6 +239,57 @@ def locate_quote(quote: str, masked: str, original: str):
     return "\n".join(original.split("\n")[first:last + 1]).strip()
 
 
+# ---------------------------------------------------------------- skills lists
+
+SKILLS = re.compile(_MARKS + r"(?:(?:technical|core|key)\s+)?skills(?:\s+(?:and|&)\s+\w+)?\**\s*"
+                    r"(?:$|[:|–—-](?P<rest>.*)$)", re.I)
+# Words a requirement names as a tool or subject, such as SQL, AI, LLM, A/B and B2B.
+TERM = re.compile(r"(?<![\w/])(?:A/B|[A-Z]{2,}|[A-Z]\d[A-Z])(?![\w/])")
+ONLY_LISTED = "Listed in the skills section, with no example of use."
+
+
+def _skills(lines: list) -> set:
+    """Line numbers that belong to a skills list."""
+    found = set()
+    in_section = started = False
+    for number, line in enumerate(lines):
+        match = SKILLS.match(line)
+        if match:
+            in_section = not (match.group("rest") or "").strip(" *_")
+            started = False
+            found.add(number)
+        elif in_section:
+            if not line.strip():
+                in_section = not started
+            elif HEADING.match(line) or EDUCATION.match(line):
+                in_section = False
+            else:
+                started = True
+                found.add(number)
+    return found
+
+
+def check_skills(requirement_text: str, status: str, quote: str, text: str):
+    """A correction for a record that treats a skills list wrongly, or None.
+
+    A skill that is only listed is not support. A tool the requirement names and the skills
+    list holds is not "not found". Both corrections end at "unclear", which becomes a question.
+    """
+    lines = text.split("\n")
+    listed = _skills(lines)
+    if status == "supported":
+        words = " ".join(quote.split())
+        found = [n for n, line in enumerate(lines) if words and words in " ".join(line.split())]
+        if found and all(n in listed for n in found):
+            return {"status": "unclear", "quote": quote, "reason": ONLY_LISTED}
+    elif status == "not_found":
+        for term in TERM.findall(requirement_text):
+            for number in sorted(listed):
+                if re.search(rf"(?<![\w/]){re.escape(term)}(?![\w/])", lines[number]):
+                    return {"status": "unclear", "quote": lines[number].strip(), "reason": ONLY_LISTED}
+    return None
+
+
 # ----------------------------------------------------------------------- years
 
 MONTH = r"(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[.,]?"

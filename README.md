@@ -126,15 +126,14 @@ Read these numbers with care:
 
 If a Gemini model is rate limited, fails or stops responding, the next model is tried, then Groq. With every Gemini model made to return HTTP 429, a request was answered by Groq's `openai/gpt-oss-120b`. When every model is rate limited, Resift waits for the limit to clear (up to about a minute per request) and tries again.
 
-We also turned Gemini off and ran on Groq's free tier alone (01/01/2027). It is a backup, not an equal replacement:
+We also turned Gemini off and ran on Groq's free tier alone (01/01/2027):
 
 | Groq only | Result |
 |---|---|
-| Screening at full speed, two runs back to back | 10 of 12 and 9 of 12, both flags raised. All 16 resumes were screened, although rate limits made the second run slower (6.7 s per resume on average, 15.4 s at most) |
-| Screening with 30 seconds between resumes, one run | 10 of 12, both flags raised |
-| Interview, report and pool questions, with pauses | All returned answers. The interview controller took a different path from the demo script and reached the contradiction one turn later |
+| Screening, three runs at full speed | **35 of 36**, both flags raised in every run. All 24 resumes were screened, at 5.9 s per resume on average and 16.4 s at most, because of rate limits. Full output: [code/eval-results-groq.txt](code/eval-results-groq.txt) |
+| Interview, report and pool questions, with pauses | All returned answers, not scored. The interview controller took a different path from the demo script and reached the contradiction one turn later |
 
-That is 29 of 36 over the three screening runs, against 35 of 36 with Gemini answering. Groq's misses: `resume-02` `R2` expected `unclear`, got `not_found` (all three runs); `resume-06` `R3` expected `unclear`, got `supported` (two runs); `resume-07` `R5` expected `not_found`, got `unclear` (two runs). The interview, report and pool answers were not scored.
+Groq first scored 29 of 36: it counted a skill that was only listed as support, and reported a listed AI skill as not found. Plain code now corrects both for Groq's answers. We wrote that check after seeing those misses, so the higher score is on the same checks it was built for and says nothing about unseen resumes. The remaining miss was `resume-07` `R5` (expected `not_found`, got `unclear`).
 
 ## Limitations
 

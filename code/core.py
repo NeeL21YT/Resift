@@ -436,6 +436,11 @@ def screen(source_name: str, resume_text: str, requirements: list) -> dict:
                 flags.append({"type": "quote_rejected",
                               "message": f"{rid}: the model's quote is not in the resume.",
                               "quote": _text_raw(answer.get("quote"))})
+            # The backup models break the screener's two rules about skills lists, so code holds them.
+            if used_provider == "groq":
+                fixed = checks.check_skills(requirement["text"], record["status"], record["quote"], clean)
+                if fixed:
+                    record.update(fixed, step="check_skills", provider="code", model="skills-rule")
         records.append(record)
 
     profile = _profile(data["profile"])

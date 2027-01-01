@@ -72,6 +72,7 @@ class Base(unittest.TestCase):
     def model_says(self, *replies):
         """Each call takes the next reply; the last one repeats."""
         queue = list(replies)
+        provider = getattr(self, "provider", "test")
 
         def fake(system, user, json_mode=False, validate=None):
             self.prompts.append(user)
@@ -81,8 +82,8 @@ class Base(unittest.TestCase):
             if validate and not validate(data):
                 raise LLMError("Every model failed.",
                                [{"provider": "test", "model": "m", "error": "bad answer"}])
-            return Result(json.dumps(data), data, "test", "m",
-                          [{"provider": "test", "model": "m", "error": None}])
+            return Result(json.dumps(data), data, provider, "m",
+                          [{"provider": provider, "model": "m", "error": None}])
 
         core.complete = fake
 
@@ -206,6 +207,41 @@ class Years(unittest.TestCase):
 
     def test_unreadable_dates_are_unclear(self):
         self.assertEqual(self.check("Product Manager, A, 2019 - 2025")["status"], "unclear")
+
+
+class SkillsRule(Base):
+    text = ("Dev Rao\nSummary: AI and SQL.\n\nPM, Acme, Jan 2022 - Present\n- Wrote SQL reports.\n\n"
+            "Skills: LLM, SQL, Figma")
+
+    def check(self, requirement, status, quote="", text=None):
+        fixed = checks.check_skills(requirement, status, quote, text or self.text)
+        return fixed and fixed["status"]
+
+    def test_a_skill_that_is_only_listed_is_not_support(self):
+        self.assertEqual(self.check("Uses SQL.", "supported", "Skills: LLM, SQL, Figma"), "unclear")
+        self.assertEqual(self.check("Uses SQL.", "supported", "Figma"), "unclear")
+        under_a_heading = "Dev Rao\n\nSkills\n\nSQL\nFigma\n\nProjects\nBuilt a quiz app."
+        self.assertEqual(self.check("Uses SQL.", "supported", "SQL", under_a_heading), "unclear")
+        self.assertIsNone(self.check("Built apps.", "supported", "Built a quiz app.", under_a_heading))
+
+    def test_a_skill_also_used_in_a_role_stays_supported(self):
+        self.assertIsNone(self.check("Uses SQL.", "supported", "SQL"))
+        self.assertIsNone(self.check("Uses SQL.", "supported", "- Wrote SQL reports."))
+
+    def test_a_listed_tool_is_not_reported_as_missing(self):
+        self.assertEqual(self.check("Has shipped an AI or LLM feature.", "not_found"), "unclear")
+        self.assertIsNone(self.check("Has run A/B tests.", "not_found"))
+        self.assertIsNone(self.check("Has done user research.", "not_found"))
+
+    def test_the_rule_applies_to_the_backup_provider_only(self):
+        reply = answer([("R2", "not_found", ""), ("R3", "supported", "Skills: LLM, SQL, Figma")])
+        requirements = [req("R2", "Has shipped an LLM feature."), REQUIREMENTS[2]]
+        for provider, expected in (("groq", ["unclear", "unclear"]), ("gemini", ["not_found", "supported"])):
+            self.provider = provider
+            core.LLM_CACHE_DIR = core.LLM_CACHE_DIR / provider
+            self.model_says(reply)
+            result = core.screen("a.txt", self.text, requirements)
+            self.assertEqual([r["status"] for r in result["records"]], expected, provider)
 
 
 class Screener(Base):
