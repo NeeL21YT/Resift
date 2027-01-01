@@ -17,7 +17,9 @@ Resift takes a second look: for each job requirement, it shows the resume line t
 - [ ] Map each requirement to evidence: Supported, Unclear or Not found
 - [ ] Group candidates by evidence coverage
 - [ ] Candidate summaries
-- [ ] Role-specific interview questions and follow-ups
+- [ ] Role-specific interview questions
+- [ ] Interview controller that picks the next move and updates evidence live
+- [ ] Blind mode: the AI never sees names, emails or colleges
 - [ ] Map interview notes to requirements and list what was not assessed
 - [ ] Standard evaluation report
 - [ ] Plain-English questions over the candidate pool
@@ -33,7 +35,8 @@ flowchart LR
     A --> B
     B --> C{Checks in code}
     C --> D[Interview planner]
-    D --> E[Follow-up agent]
+    D --> E[Interview controller]
+    E --> E
     E --> F[Evaluator]
     F --> H[Human decides]
     C --> G[Pool analyst]
