@@ -11,6 +11,7 @@ from __future__ import annotations
 import copy
 import hmac
 import html
+import logging
 import math
 import os
 import re
@@ -18,6 +19,8 @@ import sys
 from pathlib import Path
 
 import streamlit as st
+
+logger = logging.getLogger("resift")
 
 CODE_DIR = Path(__file__).resolve().parent
 if str(CODE_DIR) not in sys.path:
@@ -779,8 +782,18 @@ def _render_left_pane(blind: bool) -> None:
             if st.session_state.get("_last_upload_sig") != sig:
                 st.session_state["_last_upload_sig"] = sig
                 queue = []
+                seen_ids = set()
                 for uploaded in uploads:
                     text, err = _read_uploaded_txt(uploaded, "Resume")
+                    stem_key = Path(uploaded.name).stem.lower()
+                    if err is None and stem_key in seen_ids:
+                        text = None
+                        err = (
+                            f"Resume: duplicate filename '{uploaded.name}' — "
+                            "rename the second file to screen both."
+                        )
+                    elif err is None:
+                        seen_ids.add(stem_key)
                     queue.append({"name": uploaded.name, "text": text, "error": err})
                 st.session_state["resume_queue"] = queue
                 st.session_state["batch_results"] = [
@@ -869,13 +882,16 @@ def _render_left_pane(blind: bool) -> None:
                     else:
                         done_count += 1
                         results[idx]["state"] = "done"
-                        results[idx]["detail"] = "Saved"
+                        results[idx]["detail"] = (
+                            "Done" if st.session_state["demo_mode"] else "Saved"
+                        )
                         _upsert_screening(screening)
                         if first_new_id is None:
                             first_new_id = screening["candidate_id"]
                     _render_batch_progress(progress_box, results)
 
-                summary_msg = f"Finished: {done_count} saved, {fail_count} failed."
+                done_word = "done" if st.session_state["demo_mode"] else "saved"
+                summary_msg = f"Finished: {done_count} {done_word}, {fail_count} failed."
                 progress_heading.caption(summary_msg)
                 st.session_state["batch_results"] = results
                 st.session_state["batch_summary"] = summary_msg
@@ -1564,6 +1580,7 @@ def main() -> None:
         with right_col:
             _render_right_pane(blind)
     except Exception:
+        logger.exception("Unhandled error while rendering Resift")
         st.error(
             "Something went wrong while displaying Resift. Refresh the page and try again."
         )

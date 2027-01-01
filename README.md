@@ -72,12 +72,6 @@ DEMO_MODE=1 streamlit run code/app.py
 
 Follow [code/demo-script.md](code/demo-script.md) for the exact scripted steps (date conflict, live interview controller, evaluation report, pool questions, and embedded-instruction flagging). In demo mode, any input not already cached shows `"not in demo cache"`.
 
-To reset the demo screenings back to their clean state:
-
-```bash
-git checkout code/cache
-```
-
 ## Live mode
 
 ```bash
