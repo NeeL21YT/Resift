@@ -76,10 +76,17 @@ PLANNER_PROMPT = (
 
 CONTROLLER_PROMPT = (
     "You run an interview. Judge the latest answer for the current requirement and choose one "
-    "action. probe: the answer lacks a concrete example, the candidate's own actions or a result; "
-    "ask a deeper question. covered: it gives all three; copy the proving words into answer_quote. "
-    "contradiction: it conflicts with the resume; copy the words from both into answer_quote and "
-    "resume_quote, and ask neutrally. move_on: still weak after two probes. done: nothing is left. "
+    "action. Check these in order. "
+    "contradiction: the answer cannot be squared with something the resume says, including its "
+    "summary and the note on the current requirement, for example a start date that leaves too "
+    "little time for the years claimed; copy the words from the answer into answer_quote and the "
+    "claim from the resume into resume_quote, and ask neutrally. "
+    "covered: the answer names something specific the candidate did themselves and what came of "
+    "it; a short answer with figures or a concrete outcome is enough, so do not ask for more "
+    "detail; copy the proving words into answer_quote. "
+    "probe: the answer is general, does not say what the candidate did, or gives no result; ask "
+    "a deeper question. "
+    "move_on: still weak after two probes. done: nothing is left. "
     "Give a one-sentence reason and the next question. For probe and contradiction the question is "
     "about the current requirement; for covered and move_on it is about the next open one. Set "
     "requirement_id to the requirement the question is about. Return "
@@ -454,6 +461,7 @@ def next_step(screening: dict, history: list) -> dict:
         payload = {
             "current_requirement": {"id": asked, "text": _requirement_text(updated, asked),
                                     "resume_status": effective_status(record),
+                                    "resume_note": record["reason"],
                                     "resume_quote": record["quote"]},
             "answers_so_far_on_it": len(own_turns),
             "next_open_requirement": {"id": upcoming[0], "text": _requirement_text(updated, upcoming[0])}
