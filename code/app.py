@@ -1,13 +1,14 @@
-"""Resift — Stage 5 Streamlit screen.
+"""Resift — Stage 6 Streamlit screen.
 
-Imports only from core.py. Adds candidate groups (alphabetical within each group,
-no ranking), the live interview controller panel (plan, question, why, good-answer
-points, answer box, controller action/reason/quotes), and a live Interview column in
-the evidence table that highlights the row updated by the latest controller step.
-Never shows match scores, percentages, rankings, or hire/reject recommendations.
+Imports only from core.py. Three-pane layout with candidate groups and pool Q&A
+(left), evidence table + human override + live interview controller + evaluation
+and Markdown report download (middle), and HTML-escaped resume viewer with quote
+highlighting and flags (right). Never shows match scores, percentages, rankings,
+or hire/reject recommendations.
 """
 from __future__ import annotations
 
+import copy
 import html
 import math
 import re
@@ -30,6 +31,7 @@ STATUS_LABELS = {
     "unclear": ("Unclear", "resift-badge-unclear"),
     "not_found": ("Not found", "resift-badge-not-found"),
 }
+STATUS_CHOICES = ("supported", "unclear", "not_found")
 INTERVIEW_LABELS = {
     "covered": ("Covered", "resift-badge-supported"),
     "contradiction": ("Contradiction", "resift-badge-contradiction"),
@@ -51,7 +53,7 @@ PRIORITY_LABELS = {"must": "Must", "nice": "Nice"}
 
 CSS = """
 <style>
-  .block-container { padding-top: 3.4rem !important; padding-bottom: 1.5rem; max-width: 1480px; }
+  .block-container { padding-top: 3.4rem !important; padding-bottom: 1.5rem; max-width: 1500px; }
   .resift-topbar {
     display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
     gap: 0.65rem; padding-bottom: 0.55rem;
@@ -70,12 +72,12 @@ CSS = """
     letter-spacing: 0.06em; color: inherit; opacity: 0.68; margin: 0 0 0.55rem 0;
   }
   .resift-group-title {
-    font-size: 0.74rem; font-weight: 700; text-transform: uppercase;
+    font-size: 0.73rem; font-weight: 700; text-transform: uppercase;
     letter-spacing: 0.04em; color: inherit; opacity: 0.78;
-    margin: 0.65rem 0 0.28rem 0; padding-top: 0.45rem;
+    margin: 0.62rem 0 0.26rem 0; padding-top: 0.42rem;
     border-top: 1px solid rgba(148, 163, 184, 0.22);
   }
-  .resift-group-title:first-of-type { margin-top: 0.25rem; border-top: none; padding-top: 0; }
+  .resift-group-title:first-of-type { margin-top: 0.22rem; border-top: none; padding-top: 0; }
   .resift-card {
     background: rgba(148, 163, 184, 0.1);
     border: 1px solid rgba(148, 163, 184, 0.3); border-radius: 10px;
@@ -135,12 +137,9 @@ CSS = """
   .resift-quote-preview-active {
     background: #fef9c3; border-left-color: #ca8a04; color: #422006; opacity: 1;
   }
-  .resift-quote-interview {
-    background: rgba(59, 130, 246, 0.1); border-left-color: #3b82f6;
-  }
-  .resift-quote-contradiction {
-    background: rgba(239, 68, 68, 0.12); border-left-color: #ef4444;
-  }
+  .resift-quote-interview { background: rgba(59, 130, 246, 0.1); border-left-color: #3b82f6; }
+  .resift-quote-contradiction { background: rgba(239, 68, 68, 0.12); border-left-color: #ef4444; }
+  .resift-quote-override { background: rgba(168, 85, 247, 0.1); border-left-color: #a855f7; }
   .resift-resume {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
     font-size: 0.8rem !important; line-height: 1.56 !important; color: inherit;
@@ -157,6 +156,17 @@ CSS = """
     background: #ffedd5; border: 1px solid #fb923c; border-left: 4px solid #ea580c;
     border-radius: 6px; padding: 0.55rem 0.75rem; margin-top: 0.5rem; font-size: 0.81rem;
     color: #7c2d12;
+  }
+  .resift-not-assessed {
+    background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.5);
+    border-left: 4px solid #f59e0b; border-radius: 8px;
+    padding: 0.65rem 0.85rem; margin: 0.45rem 0; color: inherit; font-size: 0.85rem;
+  }
+  .resift-pool-answer {
+    background: rgba(59, 130, 246, 0.09); border: 1px solid rgba(59, 130, 246, 0.35);
+    border-left: 4px solid #3b82f6; border-radius: 8px;
+    padding: 0.6rem 0.75rem; margin: 0.45rem 0; font-size: 0.83rem; color: inherit;
+    line-height: 1.44;
   }
   .resift-empty {
     background: rgba(148, 163, 184, 0.08); border: 1px dashed rgba(148, 163, 184, 0.45);
@@ -191,8 +201,12 @@ def _init_state() -> None:
         "screenings": [],
         "selected_cand_id": None,
         "selected_req_id": None,
-        "override_quote": None,    # (label, quote) when showing an interview conflict quote
+        "override_quote": None,    # (label, quote)
         "interview_states": {},    # cid -> {"plan", "history", "active", "last_decision", "changed_req_id"}
+        "evaluations": {},         # cid -> Evaluation dict
+        "notes_by_cand": {},       # cid -> str
+        "pool_result": None,       # PoolAnswer dict
+        "pool_question": "",
         "blind_mode": False,
         "loaded_saved": False,
     }
@@ -245,11 +259,7 @@ def _interview_state(cid: str) -> dict:
     states = st.session_state["interview_states"]
     if cid not in states:
         states[cid] = {
-            "plan": [],
-            "history": [],
-            "active": None,          # {"requirement_id": str, "question": str} or None
-            "last_decision": None,   # {"action", "asked_id", "reason", "answer_quote", "resume_quote"}
-            "changed_req_id": None,
+            "plan": [], "history": [], "active": None, "last_decision": None, "changed_req_id": None,
         }
     return states[cid]
 
@@ -298,18 +308,14 @@ def _badge_html(status: str, table: dict[str, tuple[str, str]]) -> str:
     return f'<span class="resift-badge {cls}">{html.escape(label)}</span>'
 
 
-def _mask_if_blind(text: str, blind: bool) -> str:
-    return core.mask(text) if (blind and text) else text
+def _mask_if_blind(text: str, blind: bool, resume_text: str) -> str:
+    return core.mask(text, resume_text) if (blind and text) else text
 
 
 def _highlight_resume(resume_text: str, quote: str, blind: bool) -> tuple[str, str]:
-    """Return (safe_html, match_state) where match_state is matched|empty|missing.
-
-    Escapes all resume text before inserting the highlight <mark> tag.
-    """
     display_text = core.mask(resume_text) if blind else resume_text
     display_text = display_text.replace("\r\n", "\n")
-    display_quote = (core.mask(quote) if blind else quote).strip()
+    display_quote = core.mask(quote, resume_text).strip() if (blind and quote) else quote.strip()
     if not display_quote:
         return html.escape(display_text).replace("\n", "<br/>"), "empty"
 
@@ -414,12 +420,78 @@ def _render_header() -> None:
         )
 
 
+def _render_pool_search(screenings: list[dict], blind: bool) -> None:
+    with st.container(border=True):
+        st.markdown("**Ask the pool**")
+        if not screenings:
+            st.text_input(
+                "Ask a question",
+                placeholder="Screen at least one candidate first",
+                disabled=True,
+                label_visibility="collapsed",
+                key="pool_q_disabled",
+            )
+            return
+
+        q = st.text_input(
+            "Ask a question",
+            value=st.session_state["pool_question"],
+            placeholder="Who shipped an AI feature but lacks SQL evidence?",
+            label_visibility="collapsed",
+            key="pool_q_input",
+        )
+        if st.button("Ask pool", width="stretch", key="ask_pool_btn"):
+            st.session_state["pool_question"] = q
+            if not q.strip():
+                st.warning("Type a question about the candidate pool first.")
+            else:
+                with st.spinner("Checking saved records..."):
+                    try:
+                        res = core.ask_pool(q.strip(), screenings)
+                    except Exception as exc:
+                        st.error(_friendly_error(exc, "Pool search"))
+                    else:
+                        st.session_state["pool_result"] = res
+
+        result = st.session_state.get("pool_result")
+        if result:
+            by_id = {s["candidate_id"]: s for s in screenings}
+            ans = result.get("answer") or ""
+            if blind:
+                for cand_item in screenings:
+                    ans = core.mask(ans, cand_item.get("resume_text", ""))
+            st.markdown(
+                f'<div class="resift-pool-answer">{html.escape(ans)}</div>',
+                unsafe_allow_html=True,
+            )
+            sources = result.get("sources") or []
+            if sources:
+                st.caption("Sources (click to jump & highlight):")
+                for idx, src in enumerate(sources):
+                    cid = src["candidate_id"]
+                    rid = src["requirement_id"]
+                    cand = by_id.get(cid)
+                    label_name = cid if blind else ((cand or {}).get("name") or cid)
+                    if st.button(
+                        f"{label_name} · {rid}",
+                        key=f"pool_src_{idx}_{cid}_{rid}",
+                        width="stretch",
+                    ):
+                        st.session_state["selected_cand_id"] = cid
+                        st.session_state["selected_req_id"] = rid
+                        st.session_state["override_quote"] = (
+                            f"{rid} · Pool source",
+                            src.get("quote") or "",
+                        )
+                        st.rerun()
+
+
 def _render_left_pane(blind: bool) -> None:
-    st.markdown('<p class="resift-pane-title">1 · Intake &amp; groups</p>', unsafe_allow_html=True)
+    st.markdown('<p class="resift-pane-title">1 · Groups, pool &amp; intake</p>', unsafe_allow_html=True)
+    screenings = st.session_state["screenings"]
 
     # --- Candidate groups (alphabetical inside each group, no ranking) ---
     with st.container(border=True):
-        screenings = st.session_state["screenings"]
         st.markdown(f"**Candidate groups ({len(screenings)})**")
         if not screenings:
             st.caption("No candidates screened yet.")
@@ -460,8 +532,11 @@ def _render_left_pane(blind: bool) -> None:
             _reload_saved_screenings()
             st.rerun()
 
+    # --- Ask the pool ---
+    _render_pool_search(screenings, blind)
+
     # --- Job description & editable requirements ---
-    with st.expander("Job description & requirements", expanded=not st.session_state["screenings"]):
+    with st.expander("Job description & requirements", expanded=not screenings):
         jd_upload = st.file_uploader(
             "Upload JD (.txt)", type=["txt"], key="jd_uploader", label_visibility="collapsed"
         )
@@ -531,7 +606,7 @@ def _render_left_pane(blind: bool) -> None:
             st.session_state["requirements"] = cleaned_draft
 
     # --- Multi-resume upload & batch screening ---
-    with st.expander("Upload & screen resumes", expanded=not st.session_state["screenings"]):
+    with st.expander("Upload & screen resumes", expanded=not screenings):
         uploads = st.file_uploader(
             "Upload resumes (.txt)",
             accept_multiple_files=True,
@@ -646,8 +721,49 @@ def _render_left_pane(blind: bool) -> None:
                         st.session_state["selected_req_id"] = chosen["records"][0]["requirement_id"]
 
 
+def _render_override_control(screening: dict, selected_id: str) -> None:
+    cid = screening["candidate_id"]
+    records = screening.get("records") or []
+    record = next((r for r in records if r["requirement_id"] == selected_id), None)
+    if record is None:
+        return
+
+    with st.expander(f"Override status for {selected_id} (human decision)", expanded=False):
+        orig_label = STATUS_LABELS.get(record["status"], (record["status"], ""))[0]
+        st.caption(f"Original AI status remains visible: **{orig_label}**")
+        existing = record.get("human_override")
+        default_idx = STATUS_CHOICES.index(_effective_status(record)) if _effective_status(record) in STATUS_CHOICES else 0
+        new_status = st.selectbox(
+            "New status",
+            options=list(STATUS_CHOICES),
+            index=default_idx,
+            format_func=lambda s: STATUS_LABELS[s][0],
+            key=f"ov_status_{cid}_{selected_id}",
+        )
+        note = st.text_input(
+            "Reason (required)",
+            value=(existing or {}).get("note", ""),
+            placeholder="Explain why you changed this status...",
+            key=f"ov_note_{cid}_{selected_id}",
+        )
+        if st.button("Save override", key=f"ov_save_{cid}_{selected_id}", width="stretch"):
+            if not note.strip():
+                st.warning("Add a short note explaining why you changed this status.")
+            else:
+                try:
+                    updated = core.override(screening, selected_id, new_status, note.strip())
+                    core.save_screening(updated)
+                except Exception as exc:
+                    st.error(_friendly_error(exc, "Override"))
+                else:
+                    _upsert_screening(updated)
+                    st.success(f"Saved human override for {selected_id}.")
+                    st.rerun()
+
+
 def _render_interview_panel(screening: dict, blind: bool) -> None:
     cid = screening["candidate_id"]
+    resume_text = screening.get("resume_text", "")
     istate = _interview_state(cid)
     plan = istate["plan"]
     history = istate["history"]
@@ -660,7 +776,12 @@ def _render_interview_panel(screening: dict, blind: bool) -> None:
         btn_c1, btn_c2 = st.columns([0.65, 0.35])
         with btn_c1:
             start_label = "Refresh interview plan" if plan else "Start interview"
-            if st.button(start_label, key=f"start_iv_{cid}", type="primary" if not active else "secondary", width="stretch"):
+            if st.button(
+                start_label,
+                key=f"start_iv_{cid}",
+                type="primary" if not active else "secondary",
+                width="stretch",
+            ):
                 with st.spinner("Planning role-specific interview questions..."):
                     try:
                         new_plan = core.interview_plan(screening)
@@ -679,20 +800,35 @@ def _render_interview_panel(screening: dict, blind: bool) -> None:
                             st.info("No open requirements need interview questions.")
                         st.rerun()
         with btn_c2:
-            if st.button("Reset interview", key=f"reset_iv_{cid}", width="stretch", disabled=not (plan or history or last)):
-                st.session_state["interview_states"][cid] = {
-                    "plan": [], "history": [], "active": None, "last_decision": None, "changed_req_id": None,
-                }
-                st.session_state["override_quote"] = None
-                st.rerun()
+            has_saved_iv = any(r.get("interview") for r in screening.get("records") or [])
+            if st.button(
+                "Reset interview",
+                key=f"reset_iv_{cid}",
+                width="stretch",
+                disabled=not (plan or history or last or has_saved_iv),
+            ):
+                cleared = copy.deepcopy(screening)
+                for rec in cleared.get("records") or []:
+                    rec["interview"] = None
+                try:
+                    core.save_screening(cleared)
+                except Exception as exc:
+                    st.error(_friendly_error(exc, "Reset interview"))
+                else:
+                    _upsert_screening(cleared)
+                    st.session_state["interview_states"][cid] = {
+                        "plan": [], "history": [], "active": None,
+                        "last_decision": None, "changed_req_id": None,
+                    }
+                    st.session_state["override_quote"] = None
+                    st.rerun()
 
-        # Latest controller decision card
         if last:
             action = last["action"]
             decision_cls = f"resift-card-decision resift-decision-{html.escape(action)}"
-            a_quote = _mask_if_blind(last.get("answer_quote") or "", blind)
-            r_quote = _mask_if_blind(last.get("resume_quote") or "", blind)
-            reason = _mask_if_blind(last.get("reason") or "", blind)
+            a_quote = _mask_if_blind(last.get("answer_quote") or "", blind, resume_text)
+            r_quote = _mask_if_blind(last.get("resume_quote") or "", blind, resume_text)
+            reason = _mask_if_blind(last.get("reason") or "", blind, resume_text)
 
             quotes_html = ""
             if a_quote:
@@ -703,8 +839,7 @@ def _render_interview_panel(screening: dict, blind: bool) -> None:
             if r_quote:
                 q_cls = "resift-quote-preview resift-quote-contradiction" if action == "contradiction" else "resift-quote-preview"
                 quotes_html += (
-                    f'<div class="{q_cls}">'
-                    f'<strong>Resume quote:</strong> {html.escape(r_quote)}</div>'
+                    f'<div class="{q_cls}"><strong>Resume quote:</strong> {html.escape(r_quote)}</div>'
                 )
             st.markdown(
                 f'<div class="{decision_cls}">'
@@ -713,8 +848,7 @@ def _render_interview_panel(screening: dict, blind: bool) -> None:
                 f'{_badge_html(action, ACTION_LABELS)}'
                 '</div>'
                 f'<p class="resift-reason" style="opacity:0.92;margin-top:0.28rem;">{html.escape(reason)}</p>'
-                f'{quotes_html}'
-                '</div>',
+                f'{quotes_html}</div>',
                 unsafe_allow_html=True,
             )
             if r_quote:
@@ -726,10 +860,9 @@ def _render_interview_panel(screening: dict, blind: bool) -> None:
                     )
                     st.rerun()
 
-        # Active question & answer box
         if active and active.get("requirement_id"):
             plan_item = next((p for p in plan if p["requirement_id"] == active["requirement_id"]), None)
-            shown_q = _mask_if_blind(active["question"], blind)
+            shown_q = _mask_if_blind(active["question"], blind, resume_text)
             st.markdown(
                 '<div class="resift-req-head" style="margin-top:0.45rem;">'
                 f'<span class="resift-req-id">Ask about {html.escape(active["requirement_id"])}</span>'
@@ -738,24 +871,23 @@ def _render_interview_panel(screening: dict, blind: bool) -> None:
                 unsafe_allow_html=True,
             )
             if plan_item:
-                shown_why = _mask_if_blind(plan_item.get("why") or "", blind)
+                shown_why = _mask_if_blind(plan_item.get("why") or "", blind, resume_text)
                 good_items = plan_item.get("good_answer_includes") or []
                 bullets = "".join(
-                    f"<li>{html.escape(_mask_if_blind(g, blind))}</li>" for g in good_items
+                    f"<li>{html.escape(_mask_if_blind(g, blind, resume_text))}</li>" for g in good_items
                 )
                 why_html = f'<p class="resift-reason"><strong>Why:</strong> {html.escape(shown_why)}</p>' if shown_why else ""
                 good_html = (
-                    f'<p class="resift-reason" style="margin-top:0.25rem;"><strong>Good answer includes:</strong></p>'
+                    '<p class="resift-reason" style="margin-top:0.25rem;"><strong>Good answer includes:</strong></p>'
                     f'<ul class="resift-good-list">{bullets}</ul>'
                     if bullets else ""
                 )
                 st.markdown(why_html + good_html, unsafe_allow_html=True)
 
-            answer_key = f"iv_ans_{cid}_{len(history)}"
             answer = st.text_area(
                 "Candidate answer",
-                key=answer_key,
-                height=92,
+                key=f"iv_ans_{cid}_{len(history)}",
+                height=90,
                 placeholder="Paste or type the candidate's answer...",
             )
             if st.button("Submit answer", key=f"submit_iv_{cid}_{len(history)}", type="primary", width="stretch"):
@@ -811,42 +943,128 @@ def _render_interview_panel(screening: dict, blind: bool) -> None:
             with st.expander(f"Planned questions ({len(plan)})", expanded=False):
                 for item in plan:
                     st.markdown(
-                        f"**{item['requirement_id']}** — {_mask_if_blind(item['question'], blind)}\n\n"
-                        f"*Why:* {_mask_if_blind(item.get('why', ''), blind)}"
+                        f"**{item['requirement_id']}** — {_mask_if_blind(item['question'], blind, resume_text)}\n\n"
+                        f"*Why:* {_mask_if_blind(item.get('why', ''), blind, resume_text)}"
                     )
                     for point in item.get("good_answer_includes") or []:
-                        st.markdown(f"- {_mask_if_blind(point, blind)}")
+                        st.markdown(f"- {_mask_if_blind(point, blind, resume_text)}")
 
         if history:
             with st.expander(f"Interview turns ({len(history)})", expanded=False):
                 for idx, turn in enumerate(history, start=1):
                     st.markdown(
                         f"**Turn {idx} ({turn['requirement_id']}):** "
-                        f"{_mask_if_blind(turn['question'], blind)}\n\n"
-                        f"> {_mask_if_blind(turn['answer'], blind)}"
+                        f"{_mask_if_blind(turn['question'], blind, resume_text)}\n\n"
+                        f"> {_mask_if_blind(turn['answer'], blind, resume_text)}"
                     )
 
 
+def _render_report_tab(screening: dict, blind: bool) -> None:
+    cid = screening["candidate_id"]
+    req_by_id = {req["id"]: req for req in screening.get("requirements") or []}
+    resume_text = screening.get("resume_text", "")
+
+    notes_key = f"notes_input_{cid}"
+    default_notes = st.session_state["notes_by_cand"].get(cid, "")
+    notes = st.text_area(
+        "Interview notes",
+        value=default_notes,
+        height=125,
+        placeholder="Paste interview notes here. Only verbatim quotes from these notes are mapped.",
+        key=notes_key,
+    )
+    st.session_state["notes_by_cand"][cid] = notes
+
+    eval_key = (cid, blind)
+    if st.button("Generate evaluation", type="primary", key=f"eval_btn_{cid}", width="stretch"):
+        with st.spinner("Mapping interview notes and building evaluation report..."):
+            try:
+                evaluation = core.evaluate(screening, notes, blind=blind)
+            except Exception as exc:
+                st.error(_friendly_error(exc, "Evaluation"))
+            else:
+                st.session_state["evaluations"][eval_key] = evaluation
+
+    evaluation = st.session_state["evaluations"].get(eval_key)
+    if not evaluation:
+        st.caption("Paste interview notes (optional if live interview answers exist) and click **Generate evaluation**.")
+        return
+
+    st.markdown(
+        '<div class="resift-card">'
+        '<strong>Evaluation summary</strong>'
+        f'<p class="resift-summary">{html.escape(_mask_if_blind(evaluation.get("summary") or "", blind, resume_text))}</p>'
+        '</div>',
+        unsafe_allow_html=True,
+    )
+
+    assessed = evaluation.get("assessed") or []
+    st.markdown(f"**Mapped interview findings ({len(assessed)})**")
+    if not assessed:
+        st.caption("No notes lines were mapped to requirements.")
+    else:
+        for item in assessed:
+            rid = item.get("requirement_id", "")
+            quote = _mask_if_blind(item.get("evidence_quote") or "", blind, resume_text)
+            finding = _mask_if_blind(item.get("finding") or "", blind, resume_text)
+            st.markdown(
+                '<div class="resift-card">'
+                f'<div class="resift-req-head"><span class="resift-req-id">{html.escape(rid)}</span></div>'
+                f'<p class="resift-reason" style="opacity:0.92;">{html.escape(finding)}</p>'
+                f'<div class="resift-quote-preview resift-quote-interview">{html.escape(quote)}</div>'
+                '</div>',
+                unsafe_allow_html=True,
+            )
+
+    not_assessed = evaluation.get("not_assessed") or []
+    st.markdown(f"**Not yet assessed ({len(not_assessed)})**")
+    if not not_assessed:
+        st.success("Nothing outstanding — every requirement has resume support or interview evidence.")
+    else:
+        items_html = "".join(
+            f"<li><strong>{html.escape(rid)}:</strong> "
+            f"{html.escape(req_by_id.get(rid, {}).get('text', ''))}</li>"
+            for rid in not_assessed
+        )
+        st.markdown(
+            f'<div class="resift-not-assessed"><ul style="margin:0 0 0 1.1rem;padding:0;">{items_html}</ul></div>',
+            unsafe_allow_html=True,
+        )
+
+    report_md = evaluation.get("report_markdown") or ""
+    with st.expander("Standard evaluation report preview", expanded=True):
+        st.markdown(report_md)
+    st.download_button(
+        "Download report (.md)",
+        data=report_md,
+        file_name=f"{cid}-evaluation.md",
+        mime="text/markdown",
+        key=f"dl_report_{cid}",
+        width="stretch",
+    )
+
+
 def _render_middle_pane(blind: bool) -> None:
-    st.markdown('<p class="resift-pane-title">2 · Evidence &amp; interview</p>', unsafe_allow_html=True)
+    st.markdown('<p class="resift-pane-title">2 · Evidence, interview &amp; report</p>', unsafe_allow_html=True)
     screening = _current_screening()
     if screening is None:
         st.markdown(
             '<div class="resift-empty">'
             '<strong>No candidates screened yet.</strong><br/>'
             'Load a job description and resumes on the left, extract or enter requirements, '
-            'and click <b>Screen resumes</b>. Evidence and live interview controls appear here.'
+            'and click <b>Screen resumes</b>. Evidence, interview controls, and reports appear here.'
             '</div>',
             unsafe_allow_html=True,
         )
         return
 
     cid = screening["candidate_id"]
+    resume_text = screening.get("resume_text", "")
     istate = _interview_state(cid)
     changed_id = istate["changed_req_id"]
 
     display_name = cid if blind else (screening.get("name") or cid)
-    summary_text = _mask_if_blind(screening.get("summary") or "", blind)
+    summary_text = _mask_if_blind(screening.get("summary") or "", blind, resume_text)
     gkey = _group_key(screening)
     glabel = dict(GROUPS).get(gkey, gkey)
     st.markdown(
@@ -878,108 +1096,120 @@ def _render_middle_pane(blind: bool) -> None:
             quals = profile.get("qualifications") or []
             st.markdown("**Qualifications:** " + (", ".join(quals) if quals else "None extracted"))
 
-    req_by_id = {req["id"]: req for req in screening.get("requirements") or []}
-    records = screening.get("records") or []
-    if not records:
-        st.info("No requirement records returned for this screening.")
-        return
+    tab_ev, tab_rep = st.tabs(["Evidence & Interview", "Evaluation & Report"])
 
-    selected_id = st.session_state["selected_req_id"]
-    if not any(r["requirement_id"] == selected_id for r in records):
-        selected_id = records[0]["requirement_id"]
-        st.session_state["selected_req_id"] = selected_id
-
-    st.caption("Columns shown on each row: **Resume evidence** and **Interview**. Click Highlight to view the quote.")
-    for record in records:
-        rid = record["requirement_id"]
-        req = req_by_id.get(rid, {"text": rid, "priority": "must"})
-        eff_status = _effective_status(record)
-        orig_status = record["status"]
-        override = record.get("human_override")
-        iv = record.get("interview")
-        is_selected = rid == selected_id
-        is_updated = rid == changed_id
-        prio = req.get("priority", "must")
-        prio_cls = "resift-prio resift-prio-must" if prio == "must" else "resift-prio"
-
-        raw_quote = record.get("quote") or ""
-        shown_quote = _mask_if_blind(raw_quote, blind).strip()
-        shown_reason = _mask_if_blind(record.get("reason") or "", blind)
-
-        was_html = ""
-        if override:
-            orig_label = STATUS_LABELS.get(orig_status, (orig_status, ""))[0]
-            was_html = f'<span class="resift-was">Was: {html.escape(orig_label)}</span>'
-
-        iv_badge_html = ""
-        iv_quote_html = ""
-        if iv and iv.get("status"):
-            iv_badge_html = (
-                f' <span class="resift-lbl">Interview:</span>'
-                f'{_badge_html(iv["status"], INTERVIEW_LABELS)}'
-            )
-            iv_q = _mask_if_blind(iv.get("quote") or "", blind).strip()
-            if iv_q:
-                iv_q_cls = (
-                    "resift-quote-preview resift-quote-contradiction"
-                    if iv["status"] == "contradiction"
-                    else "resift-quote-preview resift-quote-interview"
-                )
-                iv_quote_html = f'<div class="{iv_q_cls}"><strong>Interview quote:</strong> {html.escape(iv_q)}</div>'
-
-        updated_pill = (
-            ' <span class="resift-badge resift-badge-updated">Updated live</span>'
-            if is_updated else ""
-        )
-
-        quote_html = ""
-        if shown_quote:
-            q_cls = "resift-quote-preview resift-quote-preview-active" if is_selected else "resift-quote-preview"
-            quote_html = f'<div class="{q_cls}">{html.escape(shown_quote)}</div>'
-
-        card_html = (
-            '<div class="resift-req-head">'
-            f'<span class="resift-req-id">{html.escape(rid)}</span>'
-            f'<span class="{prio_cls}">{html.escape(PRIORITY_LABELS.get(prio, prio))}</span>'
-            f'<span class="resift-lbl">Resume:</span>{_badge_html(eff_status, STATUS_LABELS)}{was_html}'
-            f'{iv_badge_html}{updated_pill}'
-            '</div>'
-            f'<p class="resift-req-text">{html.escape(req.get("text", ""))}</p>'
-            f'<p class="resift-reason">{html.escape(shown_reason)}</p>'
-            f'{quote_html}{iv_quote_html}'
-        )
-
-        if is_updated:
-            info_col, btn_col = st.columns([0.80, 0.20], vertical_alignment="center")
-            with info_col:
-                st.markdown(f'<div class="resift-card-updated">{card_html}</div>', unsafe_allow_html=True)
-            with btn_col:
-                if st.button(
-                    "Showing" if is_selected else "Highlight",
-                    key=f"row_{cid}_{rid}",
-                    type="primary" if is_selected else "secondary",
-                    width="stretch",
-                ):
-                    st.session_state["selected_req_id"] = rid
-                    st.session_state["override_quote"] = None
-                    st.rerun()
+    with tab_ev:
+        req_by_id = {req["id"]: req for req in screening.get("requirements") or []}
+        records = screening.get("records") or []
+        if not records:
+            st.info("No requirement records returned for this screening.")
         else:
-            with st.container(border=True):
-                info_col, btn_col = st.columns([0.80, 0.20], vertical_alignment="center")
-                with info_col:
-                    st.markdown(card_html, unsafe_allow_html=True)
-                with btn_col:
-                    if st.button(
-                        "Showing" if is_selected else "Highlight",
-                        key=f"row_{cid}_{rid}",
-                        type="primary" if is_selected else "secondary",
-                        width="stretch",
-                    ):
-                        st.session_state["selected_req_id"] = rid
-                        st.session_state["override_quote"] = None
-                        st.rerun()
+            selected_id = st.session_state["selected_req_id"]
+            if not any(r["requirement_id"] == selected_id for r in records):
+                selected_id = records[0]["requirement_id"]
+                st.session_state["selected_req_id"] = selected_id
 
-    _render_interview_panel(screening, blind)
+            st.caption("Columns shown: **Resume evidence** and **Interview**. Click Highlight to inspect the quote.")
+            for record in records:
+                rid = record["requirement_id"]
+                req = req_by_id.get(rid, {"text": rid, "priority": "must"})
+                eff_status = _effective_status(record)
+                orig_status = record["status"]
+                override = record.get("human_override")
+                iv = record.get("interview")
+                is_selected = rid == selected_id
+                is_updated = rid == changed_id
+                prio = req.get("priority", "must")
+                prio_cls = "resift-prio resift-prio-must" if prio == "must" else "resift-prio"
+
+                shown_quote = _mask_if_blind(record.get("quote") or "", blind, resume_text).strip()
+                shown_reason = _mask_if_blind(record.get("reason") or "", blind, resume_text)
+
+                was_html = ""
+                ov_note_html = ""
+                if override:
+                    orig_label = STATUS_LABELS.get(orig_status, (orig_status, ""))[0]
+                    was_html = f'<span class="resift-was">Was: {html.escape(orig_label)}</span>'
+                    ov_note = _mask_if_blind(override.get("note") or "", blind, resume_text)
+                    if ov_note:
+                        ov_note_html = (
+                            '<div class="resift-quote-preview resift-quote-override">'
+                            f'<strong>Override note:</strong> {html.escape(ov_note)}</div>'
+                        )
+
+                iv_badge_html = ""
+                iv_quote_html = ""
+                if iv and iv.get("status"):
+                    iv_badge_html = (
+                        f' <span class="resift-lbl">Interview:</span>'
+                        f'{_badge_html(iv["status"], INTERVIEW_LABELS)}'
+                    )
+                    iv_q = _mask_if_blind(iv.get("quote") or "", blind, resume_text).strip()
+                    if iv_q:
+                        iv_q_cls = (
+                            "resift-quote-preview resift-quote-contradiction"
+                            if iv["status"] == "contradiction"
+                            else "resift-quote-preview resift-quote-interview"
+                        )
+                        iv_quote_html = f'<div class="{iv_q_cls}"><strong>Interview quote:</strong> {html.escape(iv_q)}</div>'
+
+                updated_pill = (
+                    ' <span class="resift-badge resift-badge-updated">Updated live</span>'
+                    if is_updated else ""
+                )
+
+                quote_html = ""
+                if shown_quote:
+                    q_cls = "resift-quote-preview resift-quote-preview-active" if is_selected else "resift-quote-preview"
+                    quote_html = f'<div class="{q_cls}">{html.escape(shown_quote)}</div>'
+
+                card_html = (
+                    '<div class="resift-req-head">'
+                    f'<span class="resift-req-id">{html.escape(rid)}</span>'
+                    f'<span class="{prio_cls}">{html.escape(PRIORITY_LABELS.get(prio, prio))}</span>'
+                    f'<span class="resift-lbl">Resume:</span>{_badge_html(eff_status, STATUS_LABELS)}{was_html}'
+                    f'{iv_badge_html}{updated_pill}'
+                    '</div>'
+                    f'<p class="resift-req-text">{html.escape(req.get("text", ""))}</p>'
+                    f'<p class="resift-reason">{html.escape(shown_reason)}</p>'
+                    f'{quote_html}{iv_quote_html}{ov_note_html}'
+                )
+
+                if is_updated:
+                    info_col, btn_col = st.columns([0.80, 0.20], vertical_alignment="center")
+                    with info_col:
+                        st.markdown(f'<div class="resift-card-updated">{card_html}</div>', unsafe_allow_html=True)
+                    with btn_col:
+                        if st.button(
+                            "Showing" if is_selected else "Highlight",
+                            key=f"row_{cid}_{rid}",
+                            type="primary" if is_selected else "secondary",
+                            width="stretch",
+                        ):
+                            st.session_state["selected_req_id"] = rid
+                            st.session_state["override_quote"] = None
+                            st.rerun()
+                else:
+                    with st.container(border=True):
+                        info_col, btn_col = st.columns([0.80, 0.20], vertical_alignment="center")
+                        with info_col:
+                            st.markdown(card_html, unsafe_allow_html=True)
+                        with btn_col:
+                            if st.button(
+                                "Showing" if is_selected else "Highlight",
+                                key=f"row_{cid}_{rid}",
+                                type="primary" if is_selected else "secondary",
+                                width="stretch",
+                            ):
+                                st.session_state["selected_req_id"] = rid
+                                st.session_state["override_quote"] = None
+                                st.rerun()
+
+            _render_override_control(screening, selected_id)
+            _render_interview_panel(screening, blind)
+
+    with tab_rep:
+        _render_report_tab(screening, blind)
 
 
 def _render_right_pane(blind: bool) -> None:
@@ -989,12 +1219,13 @@ def _render_right_pane(blind: bool) -> None:
         st.markdown(
             '<div class="resift-empty">'
             'Resume text appears here once a candidate is selected. Clicking any evidence row '
-            'highlights the exact quoted line.'
+            'or pool source highlights the exact quoted line.'
             '</div>',
             unsafe_allow_html=True,
         )
         return
 
+    resume_text = screening.get("resume_text", "")
     records = screening.get("records") or []
     selected = next(
         (r for r in records if r["requirement_id"] == st.session_state["selected_req_id"]),
@@ -1007,13 +1238,10 @@ def _render_right_pane(blind: bool) -> None:
         source_label = selected["requirement_id"] if selected else ""
         quote = (selected or {}).get("quote") or ""
 
-    resume_html, match_state = _highlight_resume(screening.get("resume_text", ""), quote, blind)
+    resume_html, match_state = _highlight_resume(resume_text, quote, blind)
 
     mode_label = "Masked view (Blind mode)" if blind else "Original text"
-    if source_label:
-        st.caption(f"{mode_label} · Selected: **{source_label}**")
-    else:
-        st.caption(mode_label)
+    st.caption(f"{mode_label} · Selected: **{source_label}**" if source_label else mode_label)
 
     if source_label and match_state == "empty":
         st.info(f"No matching quote in the resume for {source_label}.")
@@ -1027,8 +1255,8 @@ def _render_right_pane(blind: bool) -> None:
         st.markdown("**Flags**")
         for flag in flags:
             ftype = html.escape(str(flag.get("type", "flag")).replace("_", " ").title())
-            fmsg = _mask_if_blind(str(flag.get("message", "")), blind)
-            fquote = _mask_if_blind(str(flag.get("quote", "")), blind)
+            fmsg = _mask_if_blind(str(flag.get("message", "")), blind, resume_text)
+            fquote = _mask_if_blind(str(flag.get("quote", "")), blind, resume_text)
             quote_line = (
                 f'<div style="margin-top:0.25rem;font-family:monospace;">{html.escape(fquote)}</div>'
                 if fquote else ""
@@ -1046,7 +1274,7 @@ def main() -> None:
     blind = bool(st.session_state["blind_mode"])
     _render_header()
 
-    left_col, mid_col, right_col = st.columns([0.26, 0.43, 0.31], gap="medium")
+    left_col, mid_col, right_col = st.columns([0.26, 0.44, 0.30], gap="medium")
     with left_col:
         _render_left_pane(blind)
     with mid_col:
