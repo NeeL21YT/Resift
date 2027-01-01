@@ -259,7 +259,9 @@ def _ask(step: str, system: str, user: str, validate, trace: list):
             log(saved["provider"], saved["model"], 0, None)
             return saved["data"], saved["provider"], saved["model"]
     if demo_mode():
-        raise NotInDemoCache(f"This {step} request is not in demo cache. Turn demo mode off to run it.")
+        raise NotInDemoCache("Demo mode only replays the scripted example, so this is not in demo cache. "
+                             "Copy the exact texts from code/demo-script.md in the GitHub repo, "
+                             "or turn Demo mode off to run your own.")
 
     _count_call()
     started = time.time()

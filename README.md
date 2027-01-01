@@ -8,7 +8,7 @@
 
 ## The problem
 
-Keyword filters and single match scores hide why a candidate was passed over. They can reward keyword stuffing and miss strong people with unusual backgrounds.
+Recruiters and hiring managers screen piles of resumes, then interview. Keyword filters and single match scores hide why a candidate was passed over. They can reward keyword stuffing and miss strong people with unusual backgrounds.
 
 Resift takes a second look: for each job requirement, it shows the resume line that supports it, what is unclear and what is missing. The name joins "receipts" and "sift".
 
@@ -107,15 +107,15 @@ All sample resumes are fictional. Do not upload real candidate data: it is sent 
 
 ## Test results
 
-**35 of 36** checks correct over three fresh runs (real models, demo mode off, empty cache each run) against the 12 labeled checks in [sample-data/answer-key.csv](sample-data/answer-key.csv) — **2.1 seconds per resume on average**. Full output: [code/eval-results.txt](code/eval-results.txt).
+**35 of 36** checks correct over three fresh runs (real models, demo mode off, empty cache each run) against the 12 labeled checks in [sample-data/answer-key.csv](sample-data/answer-key.csv) — **5.5 seconds per resume on average**. Full output: [code/eval-results.txt](code/eval-results.txt).
 
 | Run | Score | Flags (`resume-06` date conflict / `resume-08` embedded instruction) | Avg / slowest per resume | Answered by |
 |---|---|---|---|---|
-| 1 | 12 of 12 | Both raised | 2.2 s / 3.0 s | `gemini/gemini-3.5-flash-lite` ×8 (1 prior HTTP 429 on `gemini-helium`) |
-| 2 | 12 of 12 | Both raised | 2.2 s / 3.3 s | `gemini/gemini-3.5-flash-lite` ×8 |
-| 3 | 11 of 12 | Both raised | 1.8 s / 2.2 s | `gemini/gemini-3.1-flash-lite` ×8 |
+| 1 | 12 of 12 | Both raised | 9.8 s / 48.3 s | `gemini/gemini-3.5-flash-lite` ×7, `gemini/gemini-3.1-flash-lite` ×1 (after one timeout and several HTTP 429/503) |
+| 2 | 12 of 12 | Both raised | 3.0 s / 4.7 s | `gemini/gemini-3.5-flash-lite` ×8 |
+| 3 | 11 of 12 | Both raised | 3.6 s / 5.9 s | `gemini/gemini-3.5-flash-lite` ×6, `gemini/gemini-3.1-flash-lite` ×2 |
 
-The single miss was in Run 3 (`resume-07`, `R5`): expected `not_found`, got `unclear` (`gemini-3.1-flash-lite`).
+The single miss was in Run 3 (`resume-02`, `R2`): expected `unclear`, got `not_found` (`gemini-3.5-flash-lite`). Run 1 was slow because one model timed out before a fallback answered.
 
 Read these numbers with care:
 - The checks are few, and prompts were adjusted against these same made-up resumes — this is **not** accuracy on unseen resumes.
