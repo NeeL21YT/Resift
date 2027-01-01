@@ -1,3 +1,4 @@
 resift-plan/
 .env
 .DS_Store
+.venv/
