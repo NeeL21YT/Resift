@@ -2,7 +2,7 @@
 
 **Every hiring claim, with receipts.**
 
-> **Status: in development** for Product Space's Agentic AI Hackathon '27 (01/01–01/03/2027), Problem Statement 3: HireFlow. Unticked features below are not built yet.
+> Built for Product Space's Agentic AI Hackathon '27 (01/01–01/03/2027), Problem Statement 3: HireFlow.
 
 ## The problem
 
@@ -12,19 +12,20 @@ Resift takes a second look: for each job requirement, it shows the resume line t
 
 ## Features
 
-- [ ] Upload a job description and resumes
-- [ ] Extract skills, experience, projects and qualifications
-- [ ] Map each requirement to evidence: Supported, Unclear or Not found
-- [ ] Group candidates by evidence coverage
-- [ ] Candidate summaries
-- [ ] Role-specific interview questions
-- [ ] Interview controller that picks the next move and updates evidence live
-- [ ] Blind mode: the AI never sees names, emails or colleges
-- [ ] Map interview notes to requirements and list what was not assessed
-- [ ] Standard evaluation report
-- [ ] Plain-English questions over the candidate pool
-- [ ] Audit trail with human override
+- [x] Upload a job description and resumes
+- [x] Extract skills, experience, projects and qualifications
+- [x] Map each requirement to evidence: Supported, Unclear or Not found
+- [x] Group candidates by evidence coverage
+- [x] Candidate summaries
+- [x] Role-specific interview questions
+- [x] Interview controller that picks the next move and updates evidence live
+- [x] Blind mode: the AI never sees names, emails or colleges
+- [x] Map interview notes to requirements and list what was not assessed
+- [x] Standard evaluation report
+- [x] Plain-English questions over the candidate pool
+- [x] Audit trail with human override
 - [x] Gemini and Groq client with model fallback
+- [x] Demo mode (`DEMO_MODE=1`) that replays cached fictional runs with no API keys
 
 ## How it works
 
@@ -61,7 +62,23 @@ Models are tried from first to last until one returns a usable answer:
 | Gemini | `gemini-helium`, `gemini-4-hydrogen`, `gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite` |
 | Groq | `openai/gpt-oss-120b`, `qwen/qwen3.8-27b`, `openai/gpt-oss-20b` |
 
-## Getting started
+## Demo mode (no API keys needed)
+
+Resift ships with a cached walkthrough built from the fictional resumes in `sample-data/`:
+
+```bash
+DEMO_MODE=1 streamlit run code/app.py
+```
+
+Follow [code/demo-script.md](code/demo-script.md) for the exact scripted steps (date conflict, live interview controller, evaluation report, pool questions, and embedded-instruction flagging). In demo mode, any input not already cached shows `"not in demo cache"`.
+
+To reset the demo screenings back to their clean state:
+
+```bash
+git checkout code/cache
+```
+
+## Live mode
 
 ```bash
 git clone <your-repo-url>
@@ -69,20 +86,19 @@ cd <repo-folder>
 pip install -r code/requirements.txt
 cp code/.env.example code/.env    # add GEMINI_API_KEY and/or GROQ_API_KEY
 python code/check_keys.py
-```
-
-Once the app is built:
-
-```bash
 streamlit run code/app.py
 ```
 
 Never commit `code/.env`.
 
+On public deployments (see [docs/deploy.md](docs/deploy.md)), the app starts in Demo mode; set `APP_PASSWORD` as a host secret to gate switching to Live API mode.
+
 ## Project structure
 
 ```
-code/          logic and model client (screen to be added)
+code/          logic, model client, Streamlit app, and demo script
+code/cache/    cached fictional demo runs for DEMO_MODE=1
+docs/          wireframe, screenshots, bug log, and deploy guide
 sample-data/   made-up job description, resumes and answer key
 ```
 
