@@ -123,11 +123,6 @@ Read these numbers with care:
 - AI extraction can miss or misread evidence, so review it
 - Free API rate limits can slow or stop screening
 
-## Links
-
-- Live demo: _coming soon_
-- Demo video: _coming soon_
-
 ## Team
 
 <table align="center">
