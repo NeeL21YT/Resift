@@ -702,24 +702,31 @@ def _render_pool_search(screenings: list[dict], blind: bool) -> None:
             )
             sources = result.get("sources") or []
             if sources:
-                st.caption("Sources (click to jump & highlight):")
-                for idx, src in enumerate(sources):
-                    cid = src["candidate_id"]
-                    rid = src["requirement_id"]
-                    cand = by_id.get(cid)
-                    label_name = cid if blind else ((cand or {}).get("name") or cid)
-                    if st.button(
-                        f"{label_name} · {rid}",
-                        key=f"pool_src_{idx}_{cid}_{rid}",
-                        width="stretch",
-                    ):
-                        st.session_state["selected_cand_id"] = cid
-                        st.session_state["selected_req_id"] = rid
-                        st.session_state["override_quote"] = (
-                            f"{rid} · Pool source",
-                            src.get("quote") or "",
-                        )
-                        st.rerun()
+                def _show_pool_sources() -> None:
+                    for idx, src in enumerate(sources):
+                        cid = src["candidate_id"]
+                        rid = src["requirement_id"]
+                        cand = by_id.get(cid)
+                        label_name = cid if blind else ((cand or {}).get("name") or cid)
+                        if st.button(
+                            f"{label_name} · {rid}",
+                            key=f"pool_src_{idx}_{cid}_{rid}",
+                            width="stretch",
+                        ):
+                            st.session_state["selected_cand_id"] = cid
+                            st.session_state["selected_req_id"] = rid
+                            st.session_state["override_quote"] = (
+                                f"{rid} · Pool source",
+                                src.get("quote") or "",
+                            )
+                            st.rerun()
+
+                if len(sources) > 6:
+                    with st.expander(f"Sources ({len(sources)}) — click to expand", expanded=False):
+                        _show_pool_sources()
+                else:
+                    st.caption("Sources (click to jump & highlight):")
+                    _show_pool_sources()
 
 
 def _render_accuracy_card() -> None:
@@ -1315,8 +1322,15 @@ def _render_report_tab(screening: dict, blind: bool) -> None:
         )
 
     report_md = evaluation.get("report_markdown") or ""
+    # Shrink markdown headings in the on-screen preview only; downloaded .md stays untouched.
+    preview_md = re.sub(
+        r"^(#{1,4})(\s)",
+        lambda match: "#" * min(6, len(match.group(1)) + 2) + match.group(2),
+        report_md,
+        flags=re.M,
+    )
     with st.expander("Standard evaluation report preview", expanded=True):
-        st.markdown(report_md)
+        st.markdown(preview_md)
     st.download_button(
         "Download report (.md)",
         data=report_md,

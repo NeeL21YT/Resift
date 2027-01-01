@@ -32,6 +32,8 @@ Resift takes a second look: for each job requirement, it shows the resume line t
 
 ## How it works
 
+![Resift architecture: job description and resumes flow through requirements, screener, code checks, interview planner, controller, evaluator, and human decision, with the pool analyst reading saved records.](docs/architecture.png)
+
 ```mermaid
 flowchart LR
     JD[Job description] --> A[Requirements agent]
