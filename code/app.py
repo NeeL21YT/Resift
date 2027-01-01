@@ -1,9 +1,9 @@
-"""Resift — Stage 2 Streamlit screen.
+"""Resift — Stage 4 Streamlit screen.
 
-Imports only from core.py. Displays exact resume quotes beside every requirement,
-highlights the selected quote in an HTML-escaped resume viewer, and supports Blind
-mode via core.mask(). Never shows match scores, percentages, rankings, or
-hire/reject recommendations.
+Imports only from core.py. Supports multi-file resume upload, per-resume screening
+progress with fault isolation, a candidate list, verbatim quote highlighting in an
+HTML-escaped resume viewer, and Blind mode via core.mask(). Never shows match
+scores, percentages, rankings, or hire/reject recommendations.
 """
 from __future__ import annotations
 
@@ -111,6 +111,15 @@ CSS = """
     font-size: 0.88rem; text-align: center;
   }
   .resift-was { font-size: 0.74rem; color: inherit; opacity: 0.72; margin-left: 0.35rem; }
+  .resift-file-row {
+    font-size: 0.78rem; padding: 0.24rem 0.45rem; margin-bottom: 0.25rem;
+    border-radius: 6px; border: 1px solid rgba(148, 163, 184, 0.25);
+    background: rgba(148, 163, 184, 0.07); color: inherit;
+    word-break: break-word;
+  }
+  .resift-file-done { border-color: #4ade80; background: rgba(220, 252, 231, 0.14); }
+  .resift-file-fail { border-color: #f87171; background: rgba(254, 226, 226, 0.16); }
+  .resift-file-run { border-color: #f59e0b; background: rgba(254, 243, 199, 0.14); }
 </style>
 """
 
@@ -120,13 +129,13 @@ def _init_state() -> None:
         "jd_text": "",
         "jd_source": "",
         "requirements": [],
-        "resume_text": "",
-        "resume_source": "",
-        "screening": None,
+        "resume_queue": [],
+        "batch_results": [],
+        "screenings": [],
+        "selected_cand_id": None,
         "selected_req_id": None,
         "blind_mode": False,
         "loaded_saved": False,
-        "ui_error": None,
     }
     for key, value in defaults.items():
         if key not in st.session_state:
@@ -134,17 +143,43 @@ def _init_state() -> None:
 
     if not st.session_state["loaded_saved"]:
         st.session_state["loaded_saved"] = True
-        try:
-            saved = core.load_screenings()
-        except Exception:
-            saved = []
-        if saved and st.session_state["screening"] is None:
-            first = saved[0]
-            st.session_state["screening"] = first
-            if not st.session_state["requirements"] and first.get("requirements"):
-                st.session_state["requirements"] = first["requirements"]
-            if first.get("records"):
-                st.session_state["selected_req_id"] = first["records"][0]["requirement_id"]
+        _reload_saved_screenings()
+
+
+def _reload_saved_screenings() -> None:
+    try:
+        saved = core.load_screenings()
+    except Exception:
+        saved = []
+    if saved:
+        st.session_state["screenings"] = saved
+        if not st.session_state["requirements"]:
+            first_reqs = next((s.get("requirements") for s in saved if s.get("requirements")), None)
+            if first_reqs:
+                st.session_state["requirements"] = first_reqs
+        ids = {s["candidate_id"] for s in saved}
+        if st.session_state["selected_cand_id"] not in ids:
+            st.session_state["selected_cand_id"] = saved[0]["candidate_id"]
+            if saved[0].get("records"):
+                st.session_state["selected_req_id"] = saved[0]["records"][0]["requirement_id"]
+
+
+def _upsert_screening(screening: dict) -> None:
+    items = [s for s in st.session_state["screenings"] if s["candidate_id"] != screening["candidate_id"]]
+    items.append(screening)
+    st.session_state["screenings"] = items
+
+
+def _current_screening() -> dict | None:
+    cid = st.session_state["selected_cand_id"]
+    screenings = st.session_state["screenings"]
+    if not screenings:
+        return None
+    match = next((s for s in screenings if s["candidate_id"] == cid), None)
+    if match is None:
+        match = screenings[0]
+        st.session_state["selected_cand_id"] = match["candidate_id"]
+    return match
 
 
 def _read_uploaded_txt(uploaded_file, label: str) -> tuple[str | None, str | None]:
@@ -258,6 +293,24 @@ def _friendly_error(exc: Exception, action: str) -> str:
     return f"{action} failed. Check your API keys or try again."
 
 
+def _render_batch_progress(container, rows: list[dict]) -> None:
+    cls_map = {
+        "done": ("Done", "resift-file-row resift-file-done"),
+        "failed": ("Failed", "resift-file-row resift-file-fail"),
+        "running": ("Screening...", "resift-file-row resift-file-run"),
+        "queued": ("Queued", "resift-file-row"),
+    }
+    html_rows = []
+    for item in rows:
+        label, cls = cls_map.get(item["state"], ("Queued", "resift-file-row"))
+        detail = f" — {html.escape(item['detail'])}" if item.get("detail") else ""
+        html_rows.append(
+            f'<div class="{cls}"><strong>{html.escape(item["name"])}</strong>: '
+            f'{html.escape(label)}{detail}</div>'
+        )
+    container.markdown("".join(html_rows), unsafe_allow_html=True)
+
+
 def _render_header() -> None:
     top_left, top_right = st.columns([0.82, 0.18], vertical_alignment="center")
     with top_left:
@@ -277,8 +330,8 @@ def _render_header() -> None:
         )
 
 
-def _render_left_pane() -> None:
-    st.markdown('<p class="resift-pane-title">1 · Job description &amp; resume</p>', unsafe_allow_html=True)
+def _render_left_pane(blind: bool) -> None:
+    st.markdown('<p class="resift-pane-title">1 · Intake &amp; candidates</p>', unsafe_allow_html=True)
 
     # --- Job description ---
     with st.container(border=True):
@@ -289,7 +342,6 @@ def _render_left_pane() -> None:
         if st.button("Load sample JD", width="stretch", disabled=not SAMPLE_JD.exists()):
             st.session_state["jd_text"] = SAMPLE_JD.read_text(encoding="utf-8").replace("\r\n", "\n")
             st.session_state["jd_source"] = SAMPLE_JD.name
-            st.session_state["ui_error"] = None
             st.rerun()
         extract_clicked = st.button(
             "Extract requirements",
@@ -323,7 +375,6 @@ def _render_left_pane() -> None:
                         st.error(_friendly_error(exc, "Extracting requirements"))
                     else:
                         st.session_state["requirements"] = reqs
-                        st.session_state["ui_error"] = None
                         st.rerun()
 
     # --- Editable requirements ---
@@ -352,7 +403,6 @@ def _render_left_pane() -> None:
                 "min_years": st.column_config.NumberColumn("Years", min_value=0, step=1, width="small"),
             },
         )
-        # Keep non-blank edited rows synchronized in session state.
         cleaned_draft = [
             row for row in edited_rows
             if str(row.get("id") or "").strip() or str(row.get("text") or "").strip()
@@ -360,79 +410,167 @@ def _render_left_pane() -> None:
         if st.session_state["requirements"] != cleaned_draft and cleaned_draft:
             st.session_state["requirements"] = cleaned_draft
 
-    # --- Resume ---
+    # --- Multi-resume upload & batch screening ---
     with st.container(border=True):
-        st.markdown("**Resume**")
-        resume_upload = st.file_uploader(
-            "Upload resume (.txt)", type=["txt"], key="resume_uploader", label_visibility="collapsed"
+        st.markdown("**Resumes (upload one or more)**")
+        uploads = st.file_uploader(
+            "Upload resumes (.txt)",
+            accept_multiple_files=True,
+            key="resume_uploader",
+            label_visibility="collapsed",
         )
-        if resume_upload is not None and st.session_state.get("_last_res_file") != (
-            resume_upload.name, resume_upload.size
-        ):
-            text, err = _read_uploaded_txt(resume_upload, "Resume")
-            st.session_state["_last_res_file"] = (resume_upload.name, resume_upload.size)
-            if err:
-                st.error(err)
-            elif text is not None:
-                st.session_state["resume_text"] = text
-                st.session_state["resume_source"] = resume_upload.name
+        if uploads:
+            sig = tuple((f.name, f.size) for f in uploads)
+            if st.session_state.get("_last_upload_sig") != sig:
+                st.session_state["_last_upload_sig"] = sig
+                queue = []
+                for uploaded in uploads:
+                    text, err = _read_uploaded_txt(uploaded, "Resume")
+                    queue.append({"name": uploaded.name, "text": text, "error": err})
+                st.session_state["resume_queue"] = queue
+                st.session_state["batch_results"] = [
+                    {
+                        "name": item["name"],
+                        "state": "failed" if item["error"] else "queued",
+                        "detail": item["error"] or "",
+                    }
+                    for item in queue
+                ]
 
         samples = _sample_resumes()
         if samples:
-            sample_names = [path.name for path in samples]
-            chosen = st.selectbox(
-                "Sample resume", sample_names, index=0, label_visibility="collapsed"
-            )
-            if st.button("Load sample resume", width="stretch"):
-                path = SAMPLE_DIR / chosen
-                st.session_state["resume_text"] = path.read_text(encoding="utf-8").replace("\r\n", "\n")
-                st.session_state["resume_source"] = path.name
+            if st.button(f"Load all {len(samples)} sample resumes", width="stretch"):
+                queue = [
+                    {
+                        "name": path.name,
+                        "text": path.read_text(encoding="utf-8").replace("\r\n", "\n"),
+                        "error": None,
+                    }
+                    for path in samples
+                ]
+                st.session_state["resume_queue"] = queue
+                st.session_state["batch_results"] = [
+                    {"name": item["name"], "state": "queued", "detail": ""} for item in queue
+                ]
                 st.rerun()
 
-        if st.session_state["resume_text"]:
-            st.caption(f"Loaded: `{st.session_state['resume_source'] or 'resume.txt'}`")
+        queue = st.session_state["resume_queue"]
+        valid_count = sum(1 for item in queue if not item.get("error"))
+        if queue:
+            st.caption(f"Queued: {valid_count} ready, {len(queue) - valid_count} invalid")
+            if st.button("Clear queue", width="stretch"):
+                st.session_state["resume_queue"] = []
+                st.session_state["batch_results"] = []
+                st.session_state["_last_upload_sig"] = None
+                st.rerun()
 
+        screen_label = f"Screen {valid_count} resumes" if valid_count != 1 else "Screen 1 resume"
         screen_clicked = st.button(
-            "Screen resume",
+            screen_label,
             type="primary",
             width="stretch",
-            disabled=not st.session_state["resume_text"].strip(),
+            disabled=valid_count == 0,
         )
+
+        progress_heading = st.empty()
+        progress_box = st.empty()
+        if st.session_state["batch_results"] and not screen_clicked:
+            _render_batch_progress(progress_box, st.session_state["batch_results"])
+
         if screen_clicked:
             reqs, err = _normalize_requirements(cleaned_draft)
             if err:
                 st.warning(err)
             else:
                 st.session_state["requirements"] = reqs
-                with st.spinner(f"Screening {st.session_state['resume_source']}..."):
+                results = [
+                    {
+                        "name": item["name"],
+                        "state": "failed" if item.get("error") else "queued",
+                        "detail": item.get("error") or "",
+                    }
+                    for item in queue
+                ]
+                total = len(results)
+                first_new_id = None
+                done_count = 0
+                fail_count = 0
+
+                for idx, item in enumerate(queue):
+                    if item.get("error"):
+                        fail_count += 1
+                        continue
+                    results[idx]["state"] = "running"
+                    results[idx]["detail"] = ""
+                    progress_heading.caption(f"Screening {idx + 1} of {total}: {item['name']}")
+                    _render_batch_progress(progress_box, results)
                     try:
-                        screening = core.screen(
-                            st.session_state["resume_source"] or "resume.txt",
-                            st.session_state["resume_text"],
-                            reqs,
-                        )
+                        screening = core.screen(item["name"], item["text"], reqs)
                         core.save_screening(screening)
                     except Exception as exc:
-                        st.error(_friendly_error(exc, "Screening"))
+                        fail_count += 1
+                        results[idx]["state"] = "failed"
+                        results[idx]["detail"] = _friendly_error(exc, "Error")
                     else:
-                        st.session_state["screening"] = screening
-                        st.session_state["selected_req_id"] = (
-                            screening["records"][0]["requirement_id"]
-                            if screening.get("records")
-                            else None
-                        )
-                        st.rerun()
+                        done_count += 1
+                        results[idx]["state"] = "done"
+                        results[idx]["detail"] = "Saved"
+                        _upsert_screening(screening)
+                        if first_new_id is None:
+                            first_new_id = screening["candidate_id"]
+                    _render_batch_progress(progress_box, results)
+
+                progress_heading.caption(f"Finished: {done_count} saved, {fail_count} failed.")
+                st.session_state["batch_results"] = results
+                if first_new_id is not None:
+                    st.session_state["selected_cand_id"] = first_new_id
+                    chosen = _current_screening()
+                    if chosen and chosen.get("records"):
+                        st.session_state["selected_req_id"] = chosen["records"][0]["requirement_id"]
+
+    # --- Candidate list (alphabetical, no rankings) ---
+    with st.container(border=True):
+        screenings = st.session_state["screenings"]
+        st.markdown(f"**Candidates ({len(screenings)})**")
+        if not screenings:
+            st.caption("No candidates screened yet.")
+        else:
+            def _sort_key(item: dict) -> str:
+                label = item["candidate_id"] if blind else (item.get("name") or item["candidate_id"])
+                return label.lower()
+
+            selected_cid = st.session_state["selected_cand_id"]
+            for item in sorted(screenings, key=_sort_key):
+                cid = item["candidate_id"]
+                shown = cid if blind else (item.get("name") or cid)
+                flag_mark = " · Flag" if item.get("flags") else ""
+                is_active = cid == selected_cid
+                if st.button(
+                    f"{shown}{flag_mark}",
+                    key=f"cand_{cid}",
+                    type="primary" if is_active else "secondary",
+                    width="stretch",
+                ):
+                    st.session_state["selected_cand_id"] = cid
+                    if item.get("records"):
+                        st.session_state["selected_req_id"] = item["records"][0]["requirement_id"]
+                    st.rerun()
+
+        if st.button("Reload saved candidates", width="stretch"):
+            _reload_saved_screenings()
+            st.rerun()
 
 
 def _render_middle_pane(blind: bool) -> None:
     st.markdown('<p class="resift-pane-title">2 · Evidence table</p>', unsafe_allow_html=True)
-    screening = st.session_state["screening"]
+    screening = _current_screening()
     if screening is None:
         st.markdown(
             '<div class="resift-empty">'
-            '<strong>No resume screened yet.</strong><br/>'
-            'Load a job description and resume on the left, extract or enter requirements, '
-            'and click <b>Screen resume</b>. Every claim appears here with its exact resume line.'
+            '<strong>No candidates screened yet.</strong><br/>'
+            'Load a job description and one or more resumes on the left, extract or enter '
+            'requirements, and click <b>Screen resumes</b>. Every claim appears here with its '
+            'exact resume line.'
             '</div>',
             unsafe_allow_html=True,
         )
@@ -522,7 +660,7 @@ def _render_middle_pane(blind: bool) -> None:
             with btn_col:
                 if st.button(
                     "Showing" if is_selected else "Highlight",
-                    key=f"row_{rid}",
+                    key=f"row_{screening['candidate_id']}_{rid}",
                     type="primary" if is_selected else "secondary",
                     width="stretch",
                 ):
@@ -532,12 +670,12 @@ def _render_middle_pane(blind: bool) -> None:
 
 def _render_right_pane(blind: bool) -> None:
     st.markdown('<p class="resift-pane-title">3 · Resume viewer</p>', unsafe_allow_html=True)
-    screening = st.session_state["screening"]
+    screening = _current_screening()
     if screening is None:
         st.markdown(
             '<div class="resift-empty">'
-            'Resume text appears here once screened. Clicking any evidence row highlights '
-            'the exact quoted line.'
+            'Resume text appears here once a candidate is selected. Clicking any evidence row '
+            'highlights the exact quoted line.'
             '</div>',
             unsafe_allow_html=True,
         )
@@ -589,12 +727,12 @@ def main() -> None:
     st.set_page_config(page_title="Resift", layout="wide", initial_sidebar_state="collapsed")
     st.markdown(CSS, unsafe_allow_html=True)
     _init_state()
+    blind = bool(st.session_state["blind_mode"])
     _render_header()
 
-    blind = bool(st.session_state["blind_mode"])
     left_col, mid_col, right_col = st.columns([0.27, 0.41, 0.32], gap="medium")
     with left_col:
-        _render_left_pane()
+        _render_left_pane(blind)
     with mid_col:
         _render_middle_pane(blind)
     with right_col:
