@@ -33,76 +33,84 @@ PRIORITY_LABELS = {"must": "Must", "nice": "Nice"}
 
 CSS = """
 <style>
-  .block-container { padding-top: 1.15rem; padding-bottom: 1.5rem; max-width: 1480px; }
+  .block-container { padding-top: 3.4rem !important; padding-bottom: 1.5rem; max-width: 1480px; }
   .resift-topbar {
-    display: flex; align-items: baseline; justify-content: space-between;
-    gap: 1rem; padding-bottom: 0.4rem; border-bottom: 1px solid #e2e8f0;
-    margin-bottom: 0.65rem;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+    gap: 0.65rem; padding-bottom: 0.55rem;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.35);
+    margin-bottom: 0.75rem;
   }
-  .resift-title { font-size: 1.45rem; font-weight: 700; color: #0f172a; letter-spacing: -0.02em; }
-  .resift-tagline { font-size: 0.92rem; color: #475569; margin-left: 0.55rem; font-weight: 400; }
+  .resift-title { font-size: 1.5rem; font-weight: 700; color: inherit; letter-spacing: -0.02em; }
+  .resift-tagline { font-size: 0.92rem; color: inherit; opacity: 0.75; margin-left: 0.55rem; font-weight: 400; }
   .resift-notice {
     display: inline-block; font-size: 0.78rem; font-weight: 600;
-    color: #92400e; background: #fef3c7; border: 1px solid #fcd34d;
-    padding: 0.2rem 0.6rem; border-radius: 999px;
+    color: #78350f; background: #fef3c7; border: 1px solid #f59e0b;
+    padding: 0.22rem 0.65rem; border-radius: 999px;
   }
   .resift-pane-title {
     font-size: 0.76rem; font-weight: 700; text-transform: uppercase;
-    letter-spacing: 0.06em; color: #64748b; margin: 0 0 0.5rem 0;
+    letter-spacing: 0.06em; color: inherit; opacity: 0.68; margin: 0 0 0.55rem 0;
   }
   .resift-card {
-    background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px;
-    padding: 0.85rem 1rem; margin-bottom: 0.7rem;
+    background: rgba(148, 163, 184, 0.1);
+    border: 1px solid rgba(148, 163, 184, 0.3); border-radius: 10px;
+    padding: 0.85rem 1rem; margin-bottom: 0.7rem; color: inherit;
   }
-  .resift-cand-name { font-size: 1.12rem; font-weight: 700; color: #0f172a; margin: 0; }
-  .resift-cand-meta { font-size: 0.8rem; color: #64748b; margin-top: 0.1rem; }
-  .resift-summary { font-size: 0.9rem; color: #1e293b; line-height: 1.48; margin: 0.5rem 0 0 0; }
+  .resift-cand-name { font-size: 1.12rem; font-weight: 700; color: inherit; margin: 0; }
+  .resift-cand-meta { font-size: 0.8rem; color: inherit; opacity: 0.72; margin-top: 0.12rem; }
+  .resift-summary { font-size: 0.9rem; color: inherit; line-height: 1.48; margin: 0.5rem 0 0 0; }
   .resift-badge {
     display: inline-block; font-size: 0.74rem; font-weight: 700;
-    padding: 0.18rem 0.52rem; border-radius: 999px; white-space: nowrap;
+    padding: 0.16rem 0.52rem; border-radius: 999px; white-space: nowrap;
     border: 1px solid transparent;
   }
-  .resift-badge-supported { color: #14532d; background: #dcfce7; border-color: #86efac; }
-  .resift-badge-unclear { color: #92400e; background: #fef3c7; border-color: #fcd34d; }
-  .resift-badge-not-found { color: #7f1d1d; background: #fee2e2; border-color: #fca5a5; }
+  .resift-badge-supported { color: #14532d; background: #dcfce7; border-color: #4ade80; }
+  .resift-badge-unclear { color: #78350f; background: #fef3c7; border-color: #f59e0b; }
+  .resift-badge-not-found { color: #7f1d1d; background: #fee2e2; border-color: #f87171; }
   .resift-prio {
     display: inline-block; font-size: 0.68rem; font-weight: 700; text-transform: uppercase;
-    letter-spacing: 0.04em; color: #334155; background: #f1f5f9;
+    letter-spacing: 0.04em; color: #1e293b; background: #e2e8f0;
     border: 1px solid #cbd5e1; padding: 0.1rem 0.4rem; border-radius: 4px;
   }
-  .resift-prio-must { color: #1e3a8a; background: #dbeafe; border-color: #93c5fd; }
+  .resift-prio-must { color: #1e3a8a; background: #dbeafe; border-color: #60a5fa; }
   .resift-req-head { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
-  .resift-req-id { font-weight: 700; color: #0f172a; font-size: 0.9rem; }
-  .resift-req-text { font-size: 0.87rem; color: #1e293b; margin: 0.25rem 0 0.2rem 0; line-height: 1.38; }
-  .resift-reason { font-size: 0.8rem; color: #475569; margin: 0.15rem 0 0 0; line-height: 1.35; }
+  .resift-req-id { font-weight: 700; color: inherit; font-size: 0.92rem; }
+  .resift-req-text { font-size: 0.87rem; color: inherit; margin: 0.25rem 0 0.2rem 0; line-height: 1.38; }
+  .resift-reason { font-size: 0.8rem; color: inherit; opacity: 0.76; margin: 0.15rem 0 0 0; line-height: 1.35; }
   .resift-quote-preview {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 0.77rem; color: #334155; background: #f8fafc;
-    border-left: 3px solid #cbd5e1; padding: 0.28rem 0.5rem; margin-top: 0.3rem;
-    white-space: pre-wrap; word-break: break-word;
+    font-size: 0.76rem; color: inherit; opacity: 0.92;
+    background: rgba(148, 163, 184, 0.14);
+    border-left: 3px solid rgba(148, 163, 184, 0.65);
+    padding: 0.28rem 0.5rem; margin-top: 0.35rem;
+    white-space: pre-wrap; word-break: break-word; border-radius: 0 4px 4px 0;
   }
-  .resift-quote-preview-active { background: #fefce8; border-left-color: #ca8a04; color: #422006; }
+  .resift-quote-preview-active {
+    background: #fef9c3; border-left-color: #ca8a04; color: #422006; opacity: 1;
+  }
   .resift-resume {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 0.81rem; line-height: 1.58; color: #0f172a;
-    background: #fcfcfd; border: 1px solid #e2e8f0; border-radius: 10px;
-    padding: 0.9rem 1rem; white-space: pre-wrap; word-break: break-word;
-    max-height: 600px; overflow-y: auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+    font-size: 0.8rem !important; line-height: 1.56 !important; color: inherit;
+    background: rgba(148, 163, 184, 0.08);
+    border: 1px solid rgba(148, 163, 184, 0.32); border-radius: 10px;
+    padding: 0.9rem 1rem; white-space: pre-wrap !important; word-break: break-word;
+    margin: 0; max-height: 560px; overflow-y: auto;
   }
   .resift-hl {
-    background: #fef08a; color: #422006; padding: 0.08rem 0.16rem;
-    border-radius: 3px; border-bottom: 2px solid #ca8a04; font-weight: 600;
+    background: #fde047; color: #1c1917; padding: 0.06rem 0.16rem;
+    border-radius: 3px; border-bottom: 2px solid #a16207; font-weight: 600;
   }
   .resift-flag {
-    background: #fff7ed; border: 1px solid #fdba74; border-left: 4px solid #ea580c;
+    background: #ffedd5; border: 1px solid #fb923c; border-left: 4px solid #ea580c;
     border-radius: 6px; padding: 0.55rem 0.75rem; margin-top: 0.5rem; font-size: 0.81rem;
     color: #7c2d12;
   }
   .resift-empty {
-    background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px;
-    padding: 1.25rem 1rem; color: #475569; font-size: 0.88rem; text-align: center;
+    background: rgba(148, 163, 184, 0.08); border: 1px dashed rgba(148, 163, 184, 0.45);
+    border-radius: 10px; padding: 1.25rem 1rem; color: inherit; opacity: 0.85;
+    font-size: 0.88rem; text-align: center;
   }
-  .resift-was { font-size: 0.74rem; color: #64748b; margin-left: 0.35rem; }
+  .resift-was { font-size: 0.74rem; color: inherit; opacity: 0.72; margin-left: 0.35rem; }
 </style>
 """
 
@@ -179,18 +187,19 @@ def _highlight_resume(resume_text: str, quote: str, blind: bool) -> tuple[str, s
     display_text = display_text.replace("\r\n", "\n")
     display_quote = (core.mask(quote) if blind else quote).strip()
     if not display_quote:
-        return html.escape(display_text), "empty"
+        return html.escape(display_text).replace("\n", "<br/>"), "empty"
 
     words = display_quote.split()
     pattern = r"\s+".join(re.escape(word) for word in words)
     match = re.search(pattern, display_text)
     if not match:
-        return html.escape(display_text), "missing"
+        return html.escape(display_text).replace("\n", "<br/>"), "missing"
 
     before = html.escape(display_text[:match.start()])
     hit = html.escape(display_text[match.start():match.end()])
     after = html.escape(display_text[match.end():])
-    return f'{before}<mark class="resift-hl">{hit}</mark>{after}', "matched"
+    rendered = f'{before}<mark class="resift-hl">{hit}</mark>{after}'.replace("\n", "<br/>")
+    return rendered, "matched"
 
 
 def _normalize_requirements(rows: list[dict]) -> tuple[list[dict] | None, str | None]:
@@ -277,20 +286,17 @@ def _render_left_pane() -> None:
         jd_upload = st.file_uploader(
             "Upload JD (.txt)", type=["txt"], key="jd_uploader", label_visibility="collapsed"
         )
-        col_a, col_b = st.columns(2)
-        with col_a:
-            if st.button("Load sample JD", use_container_width=True, disabled=not SAMPLE_JD.exists()):
-                st.session_state["jd_text"] = SAMPLE_JD.read_text(encoding="utf-8").replace("\r\n", "\n")
-                st.session_state["jd_source"] = SAMPLE_JD.name
-                st.session_state["ui_error"] = None
-                st.rerun()
-        with col_b:
-            extract_clicked = st.button(
-                "Extract requirements",
-                type="primary",
-                use_container_width=True,
-                disabled=not st.session_state["jd_text"].strip() and jd_upload is None,
-            )
+        if st.button("Load sample JD", width="stretch", disabled=not SAMPLE_JD.exists()):
+            st.session_state["jd_text"] = SAMPLE_JD.read_text(encoding="utf-8").replace("\r\n", "\n")
+            st.session_state["jd_source"] = SAMPLE_JD.name
+            st.session_state["ui_error"] = None
+            st.rerun()
+        extract_clicked = st.button(
+            "Extract requirements",
+            type="primary",
+            width="stretch",
+            disabled=not st.session_state["jd_text"].strip() and jd_upload is None,
+        )
 
         if jd_upload is not None and st.session_state.get("_last_jd_file") != (jd_upload.name, jd_upload.size):
             text, err = _read_uploaded_txt(jd_upload, "Job description")
@@ -331,7 +337,7 @@ def _render_left_pane() -> None:
         edited_rows = st.data_editor(
             editor_seed,
             num_rows="dynamic",
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
             key="req_editor",
             column_config={
@@ -377,7 +383,7 @@ def _render_left_pane() -> None:
             chosen = st.selectbox(
                 "Sample resume", sample_names, index=0, label_visibility="collapsed"
             )
-            if st.button("Load sample resume", use_container_width=True):
+            if st.button("Load sample resume", width="stretch"):
                 path = SAMPLE_DIR / chosen
                 st.session_state["resume_text"] = path.read_text(encoding="utf-8").replace("\r\n", "\n")
                 st.session_state["resume_source"] = path.name
@@ -389,7 +395,7 @@ def _render_left_pane() -> None:
         screen_clicked = st.button(
             "Screen resume",
             type="primary",
-            use_container_width=True,
+            width="stretch",
             disabled=not st.session_state["resume_text"].strip(),
         )
         if screen_clicked:
@@ -518,7 +524,7 @@ def _render_middle_pane(blind: bool) -> None:
                     "Showing" if is_selected else "Highlight",
                     key=f"row_{rid}",
                     type="primary" if is_selected else "secondary",
-                    use_container_width=True,
+                    width="stretch",
                 ):
                     st.session_state["selected_req_id"] = rid
                     st.rerun()
@@ -586,7 +592,7 @@ def main() -> None:
     _render_header()
 
     blind = bool(st.session_state["blind_mode"])
-    left_col, mid_col, right_col = st.columns([0.26, 0.42, 0.32], gap="medium")
+    left_col, mid_col, right_col = st.columns([0.27, 0.41, 0.32], gap="medium")
     with left_col:
         _render_left_pane()
     with mid_col:
