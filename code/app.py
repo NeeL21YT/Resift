@@ -214,6 +214,7 @@ def _init_state() -> None:
         "requirements": [],
         "resume_queue": [],
         "batch_results": [],
+        "batch_summary": "",
         "screenings": [],
         "selected_cand_id": None,
         "selected_req_id": None,
@@ -713,7 +714,10 @@ def _render_left_pane(blind: bool) -> None:
             st.session_state["requirements"] = cleaned_draft
 
     # --- Multi-resume upload & batch screening ---
-    with st.expander("Upload & screen resumes", expanded=not screenings):
+    with st.expander(
+        "Upload & screen resumes",
+        expanded=not screenings or bool(st.session_state["batch_summary"]),
+    ):
         uploads = st.file_uploader(
             "Upload resumes (.txt)",
             accept_multiple_files=True,
@@ -762,6 +766,7 @@ def _render_left_pane(blind: bool) -> None:
             if st.button("Clear queue", width="stretch"):
                 st.session_state["resume_queue"] = []
                 st.session_state["batch_results"] = []
+                st.session_state["batch_summary"] = ""
                 st.session_state["_last_upload_sig"] = None
                 st.rerun()
 
@@ -773,6 +778,8 @@ def _render_left_pane(blind: bool) -> None:
         progress_heading = st.empty()
         progress_box = st.empty()
         if st.session_state["batch_results"] and not screen_clicked:
+            if st.session_state["batch_summary"]:
+                progress_heading.caption(st.session_state["batch_summary"])
             _render_batch_progress(progress_box, st.session_state["batch_results"])
 
         if screen_clicked:
@@ -818,14 +825,17 @@ def _render_left_pane(blind: bool) -> None:
                             first_new_id = screening["candidate_id"]
                     _render_batch_progress(progress_box, results)
 
-                progress_heading.caption(f"Finished: {done_count} saved, {fail_count} failed.")
+                summary_msg = f"Finished: {done_count} saved, {fail_count} failed."
+                progress_heading.caption(summary_msg)
                 st.session_state["batch_results"] = results
+                st.session_state["batch_summary"] = summary_msg
                 if first_new_id is not None:
                     st.session_state["selected_cand_id"] = first_new_id
                     st.session_state["override_quote"] = None
                     chosen = _current_screening()
                     if chosen and chosen.get("records"):
                         st.session_state["selected_req_id"] = chosen["records"][0]["requirement_id"]
+                st.rerun()
 
 
 def _render_override_control(screening: dict, selected_id: str) -> None:
@@ -1272,6 +1282,18 @@ def _render_middle_pane(blind: bool) -> None:
                     q_cls = "resift-quote-preview resift-quote-preview-active" if is_selected else "resift-quote-preview"
                     quote_html = f'<div class="{q_cls}">{html.escape(shown_quote)}</div>'
 
+                prov_source = str(record.get("source") or "")
+                prov_step = str(record.get("step") or "")
+                prov_provider = str(record.get("provider") or "")
+                prov_model = str(record.get("model") or "")
+                prov_model_str = f"{prov_provider}/{prov_model}" if prov_model else prov_provider
+                prov_html = (
+                    '<div style="font-size:0.71rem;opacity:0.66;margin-top:0.26rem;'
+                    'font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">'
+                    f'{html.escape(prov_source)} · {html.escape(prov_step)} · '
+                    f'{html.escape(prov_model_str)}</div>'
+                )
+
                 card_html = (
                     '<div class="resift-req-head">'
                     f'<span class="resift-req-id">{html.escape(rid)}</span>'
@@ -1281,7 +1303,7 @@ def _render_middle_pane(blind: bool) -> None:
                     '</div>'
                     f'<p class="resift-req-text">{html.escape(req.get("text", ""))}</p>'
                     f'<p class="resift-reason">{html.escape(shown_reason)}</p>'
-                    f'{quote_html}{iv_quote_html}{ov_note_html}'
+                    f'{quote_html}{iv_quote_html}{ov_note_html}{prov_html}'
                 )
 
                 if is_updated:
@@ -1345,7 +1367,7 @@ def _render_trust_panels(screening: dict, blind: bool) -> None:
     trace = screening.get("trace") or []
     failed_count = sum(1 for entry in trace if not entry.get("ok", True))
     trace_label = f"Agent steps ({len(trace)} calls · {failed_count} fallback/failed)" if trace else "Agent steps (0)"
-    with st.expander(trace_label, expanded=failed_count > 0):
+    with st.expander(trace_label, expanded=bool(trace)):
         if not trace:
             st.caption("No model call trace recorded for this screening.")
         else:
@@ -1378,10 +1400,10 @@ def _render_trust_panels(screening: dict, blind: bool) -> None:
                 )
             st.markdown("".join(rows_html), unsafe_allow_html=True)
 
-    # --- Audit log ---
+    # --- Audit trail ---
     records = screening.get("records") or []
     selected_id = st.session_state["selected_req_id"]
-    with st.expander(f"Audit log ({len(records)} records)", expanded=False):
+    with st.expander(f"Audit trail ({len(records)} records)", expanded=bool(records)):
         if not records:
             st.caption("No requirement records to audit.")
         else:
