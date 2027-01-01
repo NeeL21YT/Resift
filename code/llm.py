@@ -55,6 +55,7 @@ PROVIDERS = {
 }
 
 TIMEOUT_SECONDS = 45
+REST_AFTER_TIMEOUT = 600
 _blocked_until = {}  # (provider, model) -> time when it may be tried again
 
 
@@ -152,6 +153,9 @@ def complete(system, user, json_mode=False, validate=None):
             response = call_model(provider, model, system, user, json_mode)
         except requests.RequestException as exc:
             failed(type(exc).__name__)
+            if isinstance(exc, requests.Timeout):
+                # Try the others first for a while, so one silent model is not waited on every call.
+                _blocked_until[(provider, model)] = time.time() + REST_AFTER_TIMEOUT
             continue
 
         status = response.status_code

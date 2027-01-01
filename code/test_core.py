@@ -3,13 +3,18 @@
     python code/test_core.py
 """
 import json
+import os
 import tempfile
 import unittest
 from datetime import date
 from pathlib import Path
+from unittest import mock
+
+import requests
 
 import checks
 import core
+import llm
 from llm import LLMError, Result
 
 SAMPLES = Path(__file__).parent.parent / "sample-data"
@@ -438,6 +443,30 @@ class Pool(Base):
         self.model_says(pool_reply("No one."))
         core.ask_pool("Who lacks SQL?", screenings)
         self.assertEqual(self.prompts[0].count('"status": "supported"'), 3)
+
+
+class Fallback(unittest.TestCase):
+    def test_a_model_that_timed_out_is_tried_last_next_time(self):
+        tried = []
+
+        class Reply:
+            status_code = 200
+
+            def json(self):
+                return {"choices": [{"message": {"content": "fine"}}]}
+
+        def fake_call(provider, model, system, user, json_mode):
+            tried.append(model)
+            if model == "silent":
+                raise requests.Timeout()
+            return Reply()
+
+        settings = {"PROVIDER_ORDER": "gemini", "GEMINI_API_KEY": "test", "GEMINI_MODELS": "silent,quick"}
+        with mock.patch.dict(os.environ, settings), mock.patch.object(llm, "call_model", fake_call), \
+                mock.patch.dict(llm._blocked_until, clear=True):
+            llm.complete("s", "u")
+            llm.complete("s", "u")
+        self.assertEqual(tried, ["silent", "quick", "quick"])
 
 
 class Contract(Base):
