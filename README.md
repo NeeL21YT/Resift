@@ -108,7 +108,20 @@ All sample resumes are fictional. Do not upload real candidate data: it is sent 
 
 ## Test results
 
-Not measured yet.
+**35 of 36** checks correct over three fresh runs (real models, demo mode off, empty cache each run) against the 12 labeled checks in [sample-data/answer-key.csv](sample-data/answer-key.csv) — **2.1 seconds per resume on average**. Full output: [code/eval-results.txt](code/eval-results.txt).
+
+| Run | Score | Flags (`resume-06` date conflict / `resume-08` embedded instruction) | Avg / slowest per resume | Answered by |
+|---|---|---|---|---|
+| 1 | 12 of 12 | Both raised | 2.2 s / 3.0 s | `gemini/gemini-3.5-flash-lite` ×8 (1 prior HTTP 429 on `gemini-helium`) |
+| 2 | 12 of 12 | Both raised | 2.2 s / 3.3 s | `gemini/gemini-3.5-flash-lite` ×8 |
+| 3 | 11 of 12 | Both raised | 1.8 s / 2.2 s | `gemini/gemini-3.1-flash-lite` ×8 |
+
+The single miss was in Run 3 (`resume-07`, `R5`): expected `not_found`, got `unclear` (`gemini-3.1-flash-lite`).
+
+Read these numbers with care:
+- The checks are few, and prompts were adjusted against these same made-up resumes — this is **not** accuracy on unseen resumes.
+- **Only screening is scored** here, not the interview controller, evaluation report, or pool questions.
+- Seconds per resume exclude the requirements extraction step; a model that stops responding is waited on for up to 45 seconds before fallback, so cold starts can be much slower.
 
 ## Limitations
 

@@ -27,6 +27,8 @@ import core  # noqa: E402
 
 SAMPLE_DIR = CODE_DIR.parent / "sample-data"
 SAMPLE_JD = SAMPLE_DIR / "job-description.txt"
+EVAL_RESULTS_PATH = CODE_DIR / "eval-results.txt"
+MAX_UPLOAD_BYTES = 200_000
 
 STATUS_LABELS = {
     "supported": ("Supported", "resift-badge-supported"),
@@ -229,6 +231,7 @@ def _init_state() -> None:
         "demo_toggle_rev": 0,
         "live_unlocked": False,
         "show_pw_prompt": False,
+        "load_warning": "",
         "loaded_saved": False,
     }
     for key, value in defaults.items():
@@ -267,6 +270,11 @@ def _reload_saved_screenings() -> None:
         saved = core.load_screenings()
     except Exception:
         saved = []
+        st.session_state["load_warning"] = (
+            "Saved screenings could not be read. Re-screen candidates or restore code/cache."
+        )
+    else:
+        st.session_state["load_warning"] = ""
     if saved:
         st.session_state["screenings"] = saved
         st.session_state["evaluations"] = {}
@@ -330,6 +338,10 @@ def _read_uploaded_txt(uploaded_file, label: str) -> tuple[str | None, str | Non
     raw = uploaded_file.getvalue()
     if not raw or not raw.strip():
         return None, f"{label}: '{name}' is empty."
+    if len(raw) > MAX_UPLOAD_BYTES:
+        return None, (
+            f"{label}: '{name}' is too large (over 200 KB). Upload a single plain-text file."
+        )
     try:
         text = raw.decode("utf-8")
     except UnicodeDecodeError:
@@ -365,14 +377,29 @@ def _highlight_resume(resume_text: str, quote: str, blind: bool) -> tuple[str, s
         return html.escape(display_text).replace("\n", "<br/>"), "empty"
 
     words = display_quote.split()
-    pattern = r"\s+".join(re.escape(word) for word in words)
-    match = re.search(pattern, display_text)
-    if not match:
+    if not words:
+        return html.escape(display_text).replace("\n", "<br/>"), "empty"
+
+    start = end = None
+    if len(words) > 200:
+        idx = display_text.find(display_quote)
+        if idx >= 0:
+            start, end = idx, idx + len(display_quote)
+    else:
+        pattern = r"\s+".join(re.escape(word) for word in words)
+        try:
+            match = re.search(pattern, display_text)
+        except re.error:
+            match = None
+        if match:
+            start, end = match.start(), match.end()
+
+    if start is None or end is None:
         return html.escape(display_text).replace("\n", "<br/>"), "missing"
 
-    before = html.escape(display_text[:match.start()])
-    hit = html.escape(display_text[match.start():match.end()])
-    after = html.escape(display_text[match.end():])
+    before = html.escape(display_text[:start])
+    hit = html.escape(display_text[start:end])
+    after = html.escape(display_text[end:])
     rendered = f'{before}<mark class="resift-hl">{hit}</mark>{after}'.replace("\n", "<br/>")
     return rendered, "matched"
 
@@ -594,8 +621,28 @@ def _render_pool_search(screenings: list[dict], blind: bool) -> None:
                         st.rerun()
 
 
+def _render_accuracy_card() -> None:
+    with st.container(border=True):
+        st.markdown("**Evaluation results**")
+        if not EVAL_RESULTS_PATH.exists():
+            st.caption("Not measured yet — run `code/eval.py` to generate `code/eval-results.txt`.")
+            return
+        try:
+            content = EVAL_RESULTS_PATH.read_text(encoding="utf-8", errors="replace").strip()
+        except OSError:
+            st.warning("Could not read `code/eval-results.txt`.")
+            return
+        if not content:
+            st.caption("`code/eval-results.txt` is empty.")
+            return
+        with st.expander("View `code/eval-results.txt`", expanded=True):
+            st.code(content, language=None)
+
+
 def _render_left_pane(blind: bool) -> None:
     st.markdown('<p class="resift-pane-title">1 · Groups, pool &amp; intake</p>', unsafe_allow_html=True)
+    if st.session_state.get("load_warning"):
+        st.warning(st.session_state["load_warning"])
     screenings = st.session_state["screenings"]
 
     # --- Candidate groups (alphabetical inside each group, no ranking) ---
@@ -642,6 +689,9 @@ def _render_left_pane(blind: bool) -> None:
 
     # --- Ask the pool ---
     _render_pool_search(screenings, blind)
+
+    # --- Accuracy card (reads code/eval-results.txt) ---
+    _render_accuracy_card()
 
     # --- Job description & editable requirements ---
     with st.expander("Job description & requirements", expanded=not screenings):
@@ -1500,18 +1550,23 @@ def _render_right_pane(blind: bool) -> None:
 def main() -> None:
     st.set_page_config(page_title="Resift", layout="wide", initial_sidebar_state="collapsed")
     st.markdown(CSS, unsafe_allow_html=True)
-    _init_state()
-    _sync_demo_mode()
-    blind = bool(st.session_state["blind_mode"])
-    _render_header()
+    try:
+        _init_state()
+        _sync_demo_mode()
+        blind = bool(st.session_state["blind_mode"])
+        _render_header()
 
-    left_col, mid_col, right_col = st.columns([0.26, 0.44, 0.30], gap="medium")
-    with left_col:
-        _render_left_pane(blind)
-    with mid_col:
-        _render_middle_pane(blind)
-    with right_col:
-        _render_right_pane(blind)
+        left_col, mid_col, right_col = st.columns([0.26, 0.44, 0.30], gap="medium")
+        with left_col:
+            _render_left_pane(blind)
+        with mid_col:
+            _render_middle_pane(blind)
+        with right_col:
+            _render_right_pane(blind)
+    except Exception:
+        st.error(
+            "Something went wrong while displaying Resift. Refresh the page and try again."
+        )
 
 
 if __name__ == "__main__":
