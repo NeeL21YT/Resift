@@ -136,6 +136,47 @@ class MessyFiles(unittest.TestCase):
             self.assertEqual(result["status"], "supported", dates)
 
 
+def make_pdf(*lines, pages=1):
+    """A small real PDF holding these lines on each page."""
+    stream = "BT /F1 11 Tf 50 750 Td " + " 0 -16 Td ".join(
+        "(%s) Tj" % line.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)") for line in lines) + " ET"
+    kids = " ".join(f"{5 + n} 0 R" for n in range(pages))
+    objects = ["<< /Type /Catalog /Pages 2 0 R >>",
+               f"<< /Type /Pages /Kids [{kids}] /Count {pages} >>",
+               "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+               f"<< /Length {len(stream)} >>\nstream\n{stream}\nendstream"]
+    objects += ["<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R "
+                "/Resources << /Font << /F1 3 0 R >> >> >>"] * pages
+    out, offsets = "%PDF-1.4\n", []
+    for number, body in enumerate(objects, 1):
+        offsets.append(len(out))
+        out += f"{number} 0 obj\n{body}\nendobj\n"
+    table = "".join(f"{offset:010d} 00000 n \n" for offset in offsets)
+    at = len(out)  # where the cross-reference table starts
+    out += (f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n{table}"
+            f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{at}\n%%EOF")
+    return out.encode("latin-1")
+
+
+class PdfUploads(unittest.TestCase):
+    lines = ("Priya Nair  priya.nair@example.com  +91 98765 43210", "Product Manager, Acme, Jan 2020 - Present",
+             "- Wrote SQL queries (weekly).")
+
+    def test_text_comes_out_line_by_line_and_the_name_is_masked(self):
+        text = core.pdf_text(make_pdf(*self.lines))
+        self.assertEqual(text.strip().split("\n")[1:], list(self.lines[1:]))
+        masked = core.mask(text)
+        for secret in ("Priya", "Nair", "@example.com", "98765"):
+            self.assertNotIn(secret, masked)
+
+    def test_unreadable_files_say_why(self):
+        for data, reason in ((b"not a pdf at all", "could not be read"),
+                             (make_pdf("Hi"), "no readable text"),
+                             (make_pdf(*self.lines, pages=11), "11 pages")):
+            with self.assertRaisesRegex(ValueError, reason):
+                core.pdf_text(data)
+
+
 class Years(unittest.TestCase):
     rule = req("R1", "At least 3 years as a product manager.", min_years=3)
 

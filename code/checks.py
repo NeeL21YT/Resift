@@ -39,7 +39,9 @@ def find_name(text: str):
         if not line or re.fullmatch(r"\W*(?:resume|curriculum vitae|cv)\W*", line, re.I):
             continue
         has_email = bool(EMAIL.search(line))
-        written = re.split(r"\s+[-–—]\s+|[|,•]", EMAIL.sub("", line))[0].strip(" -–—:")
+        # A PDF header often runs the name, email and phone together on one line.
+        rest = PHONE.sub("  ", LINK.sub("  ", EMAIL.sub("  ", line))).strip()
+        written = re.split(r"\s+[-–—]\s+|[|,•·]|\s{2,}|\t", rest)[0].strip(" -–—:")
         written = re.sub(r"^name\s*:\s*", "", written, flags=re.I)
         bare = re.sub(r"\(.*?\)", "", written).strip()
         words = bare.split()

@@ -15,11 +15,13 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import io
 import json
 import os
 import re
 import threading
 import time
+import unicodedata
 from collections import deque
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -191,6 +193,40 @@ def mask(resume_text: str, about: str = "") -> str:
     so that their name is known.
     """
     return checks.redact(resume_text, about) if about else checks.mask(resume_text)
+
+
+# ----------------------------------------------------------------- PDF uploads
+
+MAX_PDF_PAGES = 10
+MAX_PDF_CHARS = 30_000
+
+
+def pdf_text(data: bytes) -> str:
+    """The text of a PDF. Raises ValueError with a message that completes "'file.pdf' ...".
+
+    Scanned pages hold only pictures, so nothing can be read from them.
+    """
+    from pypdf import PdfReader  # only needed when a PDF is uploaded
+
+    try:
+        reader = PdfReader(io.BytesIO(data))
+        pages = len(reader.pages)
+        if pages > MAX_PDF_PAGES:
+            raise ValueError(f"has {pages} pages; the most allowed is {MAX_PDF_PAGES}.")
+        text = "\n".join(page.extract_text() or "" for page in reader.pages)
+    except ValueError:
+        raise
+    except Exception:  # damaged or password-protected files fail in many different ways
+        raise ValueError("could not be read. It may be damaged or password-protected.") from None
+    # Joined letters such as "fi" and odd bullet characters would break quotes and name masking.
+    text = unicodedata.normalize("NFKC", text).replace("\r\n", "\n").replace("\r", "\n")
+    text = re.sub(r"[\ue000-\uf8ff]", "-", text.replace("\x00", ""))
+    text = re.sub(r"\n{3,}", "\n\n", "\n".join(line.rstrip() for line in text.split("\n"))).strip()
+    if len(text) < 30:
+        raise ValueError("has no readable text. If it is a scan, paste the words into a .txt file.")
+    if len(text) > MAX_PDF_CHARS:
+        raise ValueError("has too much text for one resume.")
+    return text + "\n"
 
 
 # ------------------------------------------------------------------ model calls

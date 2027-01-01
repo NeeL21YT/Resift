@@ -37,6 +37,7 @@ ASSET_DIR = CODE_DIR.parent / "assets"
 FAVICON_PATH = ASSET_DIR / "favicon.png"
 EVAL_RESULTS_PATH = CODE_DIR / "eval-results.txt"
 MAX_UPLOAD_BYTES = 200_000
+MAX_PDF_BYTES = 5_000_000
 PW_MAX_FAILURES = 5
 PW_LOCKOUT_SECONDS = 15 * 60
 
@@ -396,11 +397,19 @@ def _group_key(screening: dict) -> str:
 
 def _read_uploaded_txt(uploaded_file, label: str) -> tuple[str | None, str | None]:
     name = uploaded_file.name
-    if Path(name).suffix.lower() != ".txt":
-        return None, f"{label}: please upload a plain text (.txt) file (got '{name}')."
+    suffix = Path(name).suffix.lower()
+    if suffix not in (".txt", ".pdf"):
+        return None, f"{label}: please upload a .txt or .pdf file (got '{name}')."
     raw = uploaded_file.getvalue()
     if not raw or not raw.strip():
         return None, f"{label}: '{name}' is empty."
+    if suffix == ".pdf":
+        if len(raw) > MAX_PDF_BYTES:
+            return None, f"{label}: '{name}' is too large (over 5 MB)."
+        try:
+            return core.pdf_text(raw), None
+        except ValueError as exc:
+            return None, f"{label}: '{name}' {exc}"
     if len(raw) > MAX_UPLOAD_BYTES:
         return None, (
             f"{label}: '{name}' is too large (over 200 KB). Upload a single plain-text file."
@@ -788,7 +797,7 @@ def _render_left_pane(blind: bool) -> None:
     # --- Job description & editable requirements ---
     with st.expander("Job description & requirements", expanded=not screenings):
         jd_upload = st.file_uploader(
-            "Upload JD (.txt)", type=["txt"], key="jd_uploader", label_visibility="collapsed"
+            "Upload JD (.txt or .pdf)", type=["txt", "pdf"], key="jd_uploader", label_visibility="collapsed"
         )
         if st.button("Load sample JD", width="stretch", disabled=not SAMPLE_JD.exists()):
             st.session_state["jd_text"] = SAMPLE_JD.read_text(encoding="utf-8").replace("\r\n", "\n")
@@ -861,7 +870,7 @@ def _render_left_pane(blind: bool) -> None:
         expanded=not screenings or bool(st.session_state["batch_summary"]),
     ):
         uploads = st.file_uploader(
-            "Upload resumes (.txt)",
+            "Upload resumes (.txt or .pdf)",
             accept_multiple_files=True,
             key="resume_uploader",
             label_visibility="collapsed",

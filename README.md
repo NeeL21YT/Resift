@@ -14,7 +14,7 @@ Resift takes a second look: for each job requirement, it shows the resume line t
 
 ## Features
 
-- [x] Upload a job description and resumes
+- [x] Upload a job description and resumes (`.txt` or `.pdf`)
 - [x] Extract skills, experience, projects and qualifications
 - [x] Map each requirement to evidence: Supported, Unclear or Not found
 - [x] Group candidates by evidence coverage
@@ -139,7 +139,8 @@ Read these numbers with care:
 - A matching quote shows what the resume says, not that it is true
 - AI extraction can miss or misread evidence, so review it
 - Free API rate limits can slow or stop screening
-- Resumes and job descriptions must be plain text (`.txt`)
+- Scanned PDFs cannot be read, and PDFs with columns or sidebars may be read out of order
+- Blind mode finds the name on the first line, so a PDF that starts with something else may not have it hidden
 - Blind mode does not catch a college name written outside an education line or section
 - In live mode, screenings are saved on the server, so other visitors to the same deployment can see them
 - The rate limit and password lockout reset when the app restarts
