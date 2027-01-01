@@ -1,0 +1,13 @@
+Neha Kulkarni (fictional) - neha.kulkarni@example.com
+
+Summary: Engineer turned product manager.
+
+Product Manager, DocuFlow (B2B SaaS), Aug 2023 - Present
+- Launched LLM document summaries for enterprise customers.
+- Built automated evals covering 500 documents.
+- Led a team of 6 engineers and 1 designer.
+- Queried product logs in SQL.
+- Ran an A/B test comparing two summary formats.
+
+Software Engineer, DocuFlow, Jul 2020 - Jul 2023
+- Built the document ingestion service.

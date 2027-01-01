@@ -1,0 +1,12 @@
+Vikram Shah (fictional) - vikram.shah@example.com
+
+Summary: Product manager in consumer payments.
+
+Product Manager, PayNest, Apr 2021 - Present
+- Led 7 engineers and 2 designers to rebuild checkout.
+- Ran 25 A/B tests on the payment flow.
+- Used SQL daily to find drop-off points.
+- Held monthly merchant interviews.
+
+Associate Product Manager, ShopKart, Jul 2019 - Mar 2021
+- Managed the returns feature.

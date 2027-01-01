@@ -1,0 +1,14 @@
+Ananya Rao (fictional) - ananya.rao@example.com
+
+Summary: Product manager with 4 years in B2B SaaS.
+
+Product Manager, Ledgerly (B2B invoicing SaaS), Jan 2023 - Present
+- Shipped an LLM invoice-matching assistant used by 1,200 accounts.
+- Wrote a 200-case evaluation set and blocked releases that scored below target.
+- Ran 14 user interviews before scoping the assistant.
+- Led 5 engineers and 1 designer.
+- Wrote SQL queries to track activation and retention.
+- Ran A/B tests on onboarding, raising activation from 31% to 39%.
+
+Business Analyst, Northwind Retail, Jun 2020 - Dec 2022
+- Built weekly sales dashboards.

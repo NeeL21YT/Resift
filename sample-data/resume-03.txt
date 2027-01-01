@@ -1,0 +1,14 @@
+Farah Siddiqui (fictional) - farah.siddiqui@example.com
+
+Summary: Support team lead who moved into product.
+
+Associate Product Manager, Helpdeskr (B2B SaaS), Jan 2025 - Present
+- Shipped an AI reply-suggestion feature to 300 support teams.
+- Interviewed 22 support agents and changed the design based on their feedback.
+- Worked with 4 engineers and a designer as product owner of the feature.
+- Wrote SQL to measure how often suggestions were accepted.
+- Ran a two-week A/B test that cut average reply time by 18%.
+- Built a spreadsheet of 60 tricky tickets to test suggestion quality.
+
+Support Team Lead, Helpdeskr, Feb 2021 - Dec 2024
+- Led 9 support agents.

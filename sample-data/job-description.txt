@@ -1,0 +1,13 @@
+Product Manager, AI Features (made-up role at a made-up B2B software company)
+
+Must have
+R1. At least 3 years as a product manager.
+R2. Has shipped at least one AI or LLM feature to real users.
+R3. Uses SQL to analyze product data.
+R4. Has run A/B tests or controlled experiments.
+R5. Has led work with engineering and design.
+R6. Has done user research, such as interviews.
+
+Nice to have
+N1. B2B SaaS experience.
+N2. Has built tests (evals) for AI output quality.

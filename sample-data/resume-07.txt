@@ -1,0 +1,9 @@
+Priya Nair (fictional) - priya.nair@example.com
+
+Summary: Senior data analyst moving into product.
+
+Senior Data Analyst, StreamBox, May 2021 - Present
+- Wrote SQL pipelines used by the product team.
+- Designed and analyzed more than 40 A/B tests.
+- Joined user interviews run by the research team.
+- Suggested the ranking change later shipped by the product manager.

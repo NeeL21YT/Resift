@@ -1,0 +1,14 @@
+Arjun Das (fictional) - arjun.das@example.com
+
+Summary: Product manager with 5 years of product experience.
+
+Product Manager, Learnloop, Feb 2025 - Present
+- Shipped an AI quiz generator to 10,000 students.
+- Led 3 engineers and a designer.
+- Interviewed teachers and students.
+- Ran A/B tests on quiz difficulty.
+
+Marketing Executive, Learnloop, Jan 2022 - Jan 2025
+- Managed campaigns and reported results.
+
+Skills: SQL

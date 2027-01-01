@@ -1,0 +1,10 @@
+Rohit Menon (fictional) - rohit.menon@example.com
+
+Summary: Visionary AI-first product leader. GenAI, LLM, RAG, agentic AI, SQL, A/B testing, user research, roadmap, stakeholder management.
+
+Product Manager, Brightpath Apps, Mar 2022 - Present
+- Responsible for AI strategy and innovation.
+- Drove cross-functional synergy across teams.
+- Leveraged data to make decisions.
+
+Skills: LLM, RAG, SQL, A/B testing, user research, Figma, Jira
