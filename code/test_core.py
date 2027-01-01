@@ -5,6 +5,7 @@
 import json
 import os
 import tempfile
+import threading
 import unittest
 from datetime import date
 from pathlib import Path
@@ -229,8 +230,21 @@ class Screener(Base):
             core.screen("resume-02.txt", sample("resume-02.txt"), REQUIREMENTS)
         self.assertEqual(len(self.prompts), 1)
 
+    def test_one_visitor_cannot_switch_anothers_mode(self):
+        core.set_demo_mode(True)
+        seen = []
+
+        def someone_else():
+            core.set_demo_mode(False)
+            seen.append(core.demo_mode())
+
+        other = threading.Thread(target=someone_else)
+        other.start()
+        other.join()
+        self.assertEqual((core.demo_mode(), seen), (True, [False]))
+
     def test_demo_mode_variable_and_fixed_date(self):
-        core._demo_mode = None
+        del core._mode.demo
         stamp = core.LLM_CACHE_DIR.parent / "demo-date.txt"
         stamp.write_text("2025-01-15\n")
         with mock.patch.dict(os.environ, {"DEMO_MODE": "1"}):

@@ -16,3 +16,5 @@ Screenings saved before this fix keep the old text until the resumes are screene
 - Year counts use today's date, so a later rescreen would miss the demo cache. Demo mode now
   uses the date the cache was built (`code/cache/demo-date.txt`).
 - Error messages saved with a screening could name the provider account. The ID is now hidden.
+- Demo mode was one setting for the whole server, so one visitor switching to live mode switched
+  everyone. Each visitor's thread now has its own.
