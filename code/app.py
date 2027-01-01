@@ -1,9 +1,10 @@
-"""Resift — Stage 4 Streamlit screen.
+"""Resift — Stage 5 Streamlit screen.
 
-Imports only from core.py. Supports multi-file resume upload, per-resume screening
-progress with fault isolation, a candidate list, verbatim quote highlighting in an
-HTML-escaped resume viewer, and Blind mode via core.mask(). Never shows match
-scores, percentages, rankings, or hire/reject recommendations.
+Imports only from core.py. Adds candidate groups (alphabetical within each group,
+no ranking), the live interview controller panel (plan, question, why, good-answer
+points, answer box, controller action/reason/quotes), and a live Interview column in
+the evidence table that highlights the row updated by the latest controller step.
+Never shows match scores, percentages, rankings, or hire/reject recommendations.
 """
 from __future__ import annotations
 
@@ -29,6 +30,23 @@ STATUS_LABELS = {
     "unclear": ("Unclear", "resift-badge-unclear"),
     "not_found": ("Not found", "resift-badge-not-found"),
 }
+INTERVIEW_LABELS = {
+    "covered": ("Covered", "resift-badge-supported"),
+    "contradiction": ("Contradiction", "resift-badge-contradiction"),
+    "still_open": ("Still open", "resift-badge-unclear"),
+}
+ACTION_LABELS = {
+    "probe": ("Probe", "resift-badge-unclear"),
+    "covered": ("Covered", "resift-badge-supported"),
+    "contradiction": ("Contradiction", "resift-badge-contradiction"),
+    "move_on": ("Move on", "resift-badge-neutral"),
+    "done": ("Done", "resift-badge-done"),
+}
+GROUPS = (
+    ("all_musts", "All must-haves evidenced"),
+    ("some_gaps", "1–2 to check"),
+    ("many_gaps", "3 or more to check"),
+)
 PRIORITY_LABELS = {"must": "Must", "nice": "Nice"}
 
 CSS = """
@@ -51,42 +69,77 @@ CSS = """
     font-size: 0.76rem; font-weight: 700; text-transform: uppercase;
     letter-spacing: 0.06em; color: inherit; opacity: 0.68; margin: 0 0 0.55rem 0;
   }
+  .resift-group-title {
+    font-size: 0.74rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.04em; color: inherit; opacity: 0.78;
+    margin: 0.65rem 0 0.28rem 0; padding-top: 0.45rem;
+    border-top: 1px solid rgba(148, 163, 184, 0.22);
+  }
+  .resift-group-title:first-of-type { margin-top: 0.25rem; border-top: none; padding-top: 0; }
   .resift-card {
     background: rgba(148, 163, 184, 0.1);
     border: 1px solid rgba(148, 163, 184, 0.3); border-radius: 10px;
-    padding: 0.85rem 1rem; margin-bottom: 0.7rem; color: inherit;
+    padding: 0.82rem 0.95rem; margin-bottom: 0.65rem; color: inherit;
   }
+  .resift-card-updated {
+    background: rgba(250, 204, 21, 0.12);
+    border: 1.5px solid #eab308;
+    border-left: 5px solid #eab308;
+    border-radius: 10px; padding: 0.68rem 0.85rem; margin-bottom: 0.45rem; color: inherit;
+  }
+  .resift-card-decision {
+    background: rgba(148, 163, 184, 0.11);
+    border: 1px solid rgba(148, 163, 184, 0.38);
+    border-left: 4px solid #3b82f6;
+    border-radius: 8px; padding: 0.7rem 0.85rem; margin: 0.55rem 0; color: inherit;
+  }
+  .resift-decision-probe { border-left-color: #f59e0b; background: rgba(245, 158, 11, 0.1); }
+  .resift-decision-covered { border-left-color: #22c55e; background: rgba(34, 197, 94, 0.1); }
+  .resift-decision-contradiction { border-left-color: #ef4444; background: rgba(239, 68, 68, 0.11); }
+  .resift-decision-move_on { border-left-color: #64748b; }
+  .resift-decision-done { border-left-color: #3b82f6; background: rgba(59, 130, 246, 0.1); }
   .resift-cand-name { font-size: 1.12rem; font-weight: 700; color: inherit; margin: 0; }
   .resift-cand-meta { font-size: 0.8rem; color: inherit; opacity: 0.72; margin-top: 0.12rem; }
-  .resift-summary { font-size: 0.9rem; color: inherit; line-height: 1.48; margin: 0.5rem 0 0 0; }
+  .resift-summary { font-size: 0.89rem; color: inherit; line-height: 1.46; margin: 0.48rem 0 0 0; }
   .resift-badge {
-    display: inline-block; font-size: 0.74rem; font-weight: 700;
-    padding: 0.16rem 0.52rem; border-radius: 999px; white-space: nowrap;
+    display: inline-block; font-size: 0.72rem; font-weight: 700;
+    padding: 0.14rem 0.48rem; border-radius: 999px; white-space: nowrap;
     border: 1px solid transparent;
   }
   .resift-badge-supported { color: #14532d; background: #dcfce7; border-color: #4ade80; }
   .resift-badge-unclear { color: #78350f; background: #fef3c7; border-color: #f59e0b; }
   .resift-badge-not-found { color: #7f1d1d; background: #fee2e2; border-color: #f87171; }
+  .resift-badge-contradiction { color: #7f1d1d; background: #fecaca; border-color: #ef4444; }
+  .resift-badge-neutral { color: #1e293b; background: #e2e8f0; border-color: #94a3b8; }
+  .resift-badge-done { color: #1e3a8a; background: #dbeafe; border-color: #60a5fa; }
+  .resift-badge-updated { color: #713f12; background: #fef08a; border-color: #ca8a04; }
   .resift-prio {
-    display: inline-block; font-size: 0.68rem; font-weight: 700; text-transform: uppercase;
+    display: inline-block; font-size: 0.67rem; font-weight: 700; text-transform: uppercase;
     letter-spacing: 0.04em; color: #1e293b; background: #e2e8f0;
-    border: 1px solid #cbd5e1; padding: 0.1rem 0.4rem; border-radius: 4px;
+    border: 1px solid #cbd5e1; padding: 0.08rem 0.38rem; border-radius: 4px;
   }
   .resift-prio-must { color: #1e3a8a; background: #dbeafe; border-color: #60a5fa; }
-  .resift-req-head { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
-  .resift-req-id { font-weight: 700; color: inherit; font-size: 0.92rem; }
-  .resift-req-text { font-size: 0.87rem; color: inherit; margin: 0.25rem 0 0.2rem 0; line-height: 1.38; }
-  .resift-reason { font-size: 0.8rem; color: inherit; opacity: 0.76; margin: 0.15rem 0 0 0; line-height: 1.35; }
+  .resift-req-head { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+  .resift-req-id { font-weight: 700; color: inherit; font-size: 0.9rem; }
+  .resift-req-text { font-size: 0.85rem; color: inherit; margin: 0.2rem 0 0.16rem 0; line-height: 1.35; }
+  .resift-reason { font-size: 0.78rem; color: inherit; opacity: 0.76; margin: 0.1rem 0 0 0; line-height: 1.34; }
+  .resift-lbl { font-size: 0.71rem; font-weight: 700; text-transform: uppercase; opacity: 0.68; margin-right: 0.2rem; }
   .resift-quote-preview {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 0.76rem; color: inherit; opacity: 0.92;
+    font-size: 0.74rem; color: inherit; opacity: 0.92;
     background: rgba(148, 163, 184, 0.14);
     border-left: 3px solid rgba(148, 163, 184, 0.65);
-    padding: 0.28rem 0.5rem; margin-top: 0.35rem;
+    padding: 0.24rem 0.48rem; margin-top: 0.28rem;
     white-space: pre-wrap; word-break: break-word; border-radius: 0 4px 4px 0;
   }
   .resift-quote-preview-active {
     background: #fef9c3; border-left-color: #ca8a04; color: #422006; opacity: 1;
+  }
+  .resift-quote-interview {
+    background: rgba(59, 130, 246, 0.1); border-left-color: #3b82f6;
+  }
+  .resift-quote-contradiction {
+    background: rgba(239, 68, 68, 0.12); border-left-color: #ef4444;
   }
   .resift-resume {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
@@ -114,12 +167,16 @@ CSS = """
   .resift-file-row {
     font-size: 0.78rem; padding: 0.24rem 0.45rem; margin-bottom: 0.25rem;
     border-radius: 6px; border: 1px solid rgba(148, 163, 184, 0.25);
-    background: rgba(148, 163, 184, 0.07); color: inherit;
-    word-break: break-word;
+    background: rgba(148, 163, 184, 0.07); color: inherit; word-break: break-word;
   }
   .resift-file-done { border-color: #4ade80; background: rgba(220, 252, 231, 0.14); }
   .resift-file-fail { border-color: #f87171; background: rgba(254, 226, 226, 0.16); }
   .resift-file-run { border-color: #f59e0b; background: rgba(254, 243, 199, 0.14); }
+  .resift-q-box {
+    font-size: 0.94rem; font-weight: 600; color: inherit; line-height: 1.44;
+    margin: 0.25rem 0 0.35rem 0;
+  }
+  .resift-good-list { font-size: 0.8rem; color: inherit; opacity: 0.84; margin: 0.2rem 0 0 1.1rem; }
 </style>
 """
 
@@ -134,6 +191,8 @@ def _init_state() -> None:
         "screenings": [],
         "selected_cand_id": None,
         "selected_req_id": None,
+        "override_quote": None,    # (label, quote) when showing an interview conflict quote
+        "interview_states": {},    # cid -> {"plan", "history", "active", "last_decision", "changed_req_id"}
         "blind_mode": False,
         "loaded_saved": False,
     }
@@ -182,8 +241,34 @@ def _current_screening() -> dict | None:
     return match
 
 
+def _interview_state(cid: str) -> dict:
+    states = st.session_state["interview_states"]
+    if cid not in states:
+        states[cid] = {
+            "plan": [],
+            "history": [],
+            "active": None,          # {"requirement_id": str, "question": str} or None
+            "last_decision": None,   # {"action", "asked_id", "reason", "answer_quote", "resume_quote"}
+            "changed_req_id": None,
+        }
+    return states[cid]
+
+
+def _group_key(screening: dict) -> str:
+    group = screening.get("group")
+    if group in ("all_musts", "some_gaps", "many_gaps"):
+        return group
+    musts = {r["id"] for r in screening.get("requirements") or [] if r.get("priority") == "must"}
+    gaps = sum(
+        1 for r in screening.get("records") or []
+        if r["requirement_id"] in musts and _effective_status(r) != "supported"
+    )
+    if gaps == 0:
+        return "all_musts"
+    return "some_gaps" if gaps <= 2 else "many_gaps"
+
+
 def _read_uploaded_txt(uploaded_file, label: str) -> tuple[str | None, str | None]:
-    """Validate and decode an uploaded .txt file without leaking tracebacks."""
     name = uploaded_file.name
     if Path(name).suffix.lower() != ".txt":
         return None, f"{label}: please upload a plain text (.txt) file (got '{name}')."
@@ -208,9 +293,13 @@ def _effective_status(record: dict) -> str:
     return override["status"] if override else record["status"]
 
 
-def _status_badge_html(status: str) -> str:
-    label, cls = STATUS_LABELS.get(status, (status.replace("_", " ").title(), "resift-badge-unclear"))
+def _badge_html(status: str, table: dict[str, tuple[str, str]]) -> str:
+    label, cls = table.get(status, (status.replace("_", " ").title(), "resift-badge-neutral"))
     return f'<span class="resift-badge {cls}">{html.escape(label)}</span>'
+
+
+def _mask_if_blind(text: str, blind: bool) -> str:
+    return core.mask(text) if (blind and text) else text
 
 
 def _highlight_resume(resume_text: str, quote: str, blind: bool) -> tuple[str, str]:
@@ -238,7 +327,6 @@ def _highlight_resume(resume_text: str, quote: str, blind: bool) -> tuple[str, s
 
 
 def _normalize_requirements(rows: list[dict]) -> tuple[list[dict] | None, str | None]:
-    """Validate rows from the editable table before passing them to core.screen()."""
     if not rows:
         return None, "Add at least one requirement before screening."
     normalized = []
@@ -273,11 +361,7 @@ def _normalize_requirements(rows: list[dict]) -> tuple[list[dict] | None, str | 
             min_years = int(value) if value.is_integer() else value
 
         normalized.append({
-            "id": rid,
-            "text": text,
-            "priority": priority,
-            "kind": kind,
-            "min_years": min_years,
+            "id": rid, "text": text, "priority": priority, "kind": kind, "min_years": min_years,
         })
     return normalized, None
 
@@ -331,11 +415,53 @@ def _render_header() -> None:
 
 
 def _render_left_pane(blind: bool) -> None:
-    st.markdown('<p class="resift-pane-title">1 · Intake &amp; candidates</p>', unsafe_allow_html=True)
+    st.markdown('<p class="resift-pane-title">1 · Intake &amp; groups</p>', unsafe_allow_html=True)
 
-    # --- Job description ---
+    # --- Candidate groups (alphabetical inside each group, no ranking) ---
     with st.container(border=True):
-        st.markdown("**Job description**")
+        screenings = st.session_state["screenings"]
+        st.markdown(f"**Candidate groups ({len(screenings)})**")
+        if not screenings:
+            st.caption("No candidates screened yet.")
+        else:
+            grouped: dict[str, list[dict]] = {key: [] for key, _ in GROUPS}
+            for item in screenings:
+                grouped[_group_key(item)].append(item)
+
+            selected_cid = st.session_state["selected_cand_id"]
+            for gkey, glabel in GROUPS:
+                members = grouped[gkey]
+                if not members:
+                    continue
+                st.markdown(
+                    f'<div class="resift-group-title">{html.escape(glabel)} ({len(members)})</div>',
+                    unsafe_allow_html=True,
+                )
+                members.sort(
+                    key=lambda s: (s["candidate_id"] if blind else (s.get("name") or s["candidate_id"])).lower()
+                )
+                for item in members:
+                    cid = item["candidate_id"]
+                    shown = cid if blind else (item.get("name") or cid)
+                    flag_mark = " · Flag" if item.get("flags") else ""
+                    if st.button(
+                        f"{shown}{flag_mark}",
+                        key=f"cand_{cid}",
+                        type="primary" if cid == selected_cid else "secondary",
+                        width="stretch",
+                    ):
+                        st.session_state["selected_cand_id"] = cid
+                        st.session_state["override_quote"] = None
+                        if item.get("records"):
+                            st.session_state["selected_req_id"] = item["records"][0]["requirement_id"]
+                        st.rerun()
+
+        if st.button("Reload saved candidates", width="stretch"):
+            _reload_saved_screenings()
+            st.rerun()
+
+    # --- Job description & editable requirements ---
+    with st.expander("Job description & requirements", expanded=not st.session_state["screenings"]):
         jd_upload = st.file_uploader(
             "Upload JD (.txt)", type=["txt"], key="jd_uploader", label_visibility="collapsed"
         )
@@ -361,8 +487,6 @@ def _render_left_pane(blind: bool) -> None:
 
         if st.session_state["jd_text"]:
             st.caption(f"Loaded: `{st.session_state['jd_source'] or 'job description'}`")
-            with st.expander("View job description", expanded=False):
-                st.text(st.session_state["jd_text"])
 
         if extract_clicked:
             if not st.session_state["jd_text"].strip():
@@ -377,11 +501,7 @@ def _render_left_pane(blind: bool) -> None:
                         st.session_state["requirements"] = reqs
                         st.rerun()
 
-    # --- Editable requirements ---
-    with st.container(border=True):
         st.markdown("**Requirements (editable)**")
-        if not st.session_state["requirements"]:
-            st.caption("Extract from a job description, or add rows below.")
         editor_seed = st.session_state["requirements"] or [
             {"id": "", "text": "", "priority": "must", "kind": "evidence", "min_years": None}
         ]
@@ -411,8 +531,7 @@ def _render_left_pane(blind: bool) -> None:
             st.session_state["requirements"] = cleaned_draft
 
     # --- Multi-resume upload & batch screening ---
-    with st.container(border=True):
-        st.markdown("**Resumes (upload one or more)**")
+    with st.expander("Upload & screen resumes", expanded=not st.session_state["screenings"]):
         uploads = st.file_uploader(
             "Upload resumes (.txt)",
             accept_multiple_files=True,
@@ -466,10 +585,7 @@ def _render_left_pane(blind: bool) -> None:
 
         screen_label = f"Screen {valid_count} resumes" if valid_count != 1 else "Screen 1 resume"
         screen_clicked = st.button(
-            screen_label,
-            type="primary",
-            width="stretch",
-            disabled=valid_count == 0,
+            screen_label, type="primary", width="stretch", disabled=valid_count == 0
         )
 
         progress_heading = st.empty()
@@ -487,7 +603,7 @@ def _render_left_pane(blind: bool) -> None:
                     {
                         "name": item["name"],
                         "state": "failed" if item.get("error") else "queued",
-                        "detail": item.get("error") or "",
+                        "detail": item["error"] or "",
                     }
                     for item in queue
                 ]
@@ -524,64 +640,219 @@ def _render_left_pane(blind: bool) -> None:
                 st.session_state["batch_results"] = results
                 if first_new_id is not None:
                     st.session_state["selected_cand_id"] = first_new_id
+                    st.session_state["override_quote"] = None
                     chosen = _current_screening()
                     if chosen and chosen.get("records"):
                         st.session_state["selected_req_id"] = chosen["records"][0]["requirement_id"]
 
-    # --- Candidate list (alphabetical, no rankings) ---
-    with st.container(border=True):
-        screenings = st.session_state["screenings"]
-        st.markdown(f"**Candidates ({len(screenings)})**")
-        if not screenings:
-            st.caption("No candidates screened yet.")
-        else:
-            def _sort_key(item: dict) -> str:
-                label = item["candidate_id"] if blind else (item.get("name") or item["candidate_id"])
-                return label.lower()
 
-            selected_cid = st.session_state["selected_cand_id"]
-            for item in sorted(screenings, key=_sort_key):
-                cid = item["candidate_id"]
-                shown = cid if blind else (item.get("name") or cid)
-                flag_mark = " · Flag" if item.get("flags") else ""
-                is_active = cid == selected_cid
-                if st.button(
-                    f"{shown}{flag_mark}",
-                    key=f"cand_{cid}",
-                    type="primary" if is_active else "secondary",
-                    width="stretch",
-                ):
-                    st.session_state["selected_cand_id"] = cid
-                    if item.get("records"):
-                        st.session_state["selected_req_id"] = item["records"][0]["requirement_id"]
+def _render_interview_panel(screening: dict, blind: bool) -> None:
+    cid = screening["candidate_id"]
+    istate = _interview_state(cid)
+    plan = istate["plan"]
+    history = istate["history"]
+    active = istate["active"]
+    last = istate["last_decision"]
+
+    st.markdown('<p class="resift-pane-title" style="margin-top:0.85rem;">Interview controller</p>', unsafe_allow_html=True)
+
+    with st.container(border=True):
+        btn_c1, btn_c2 = st.columns([0.65, 0.35])
+        with btn_c1:
+            start_label = "Refresh interview plan" if plan else "Start interview"
+            if st.button(start_label, key=f"start_iv_{cid}", type="primary" if not active else "secondary", width="stretch"):
+                with st.spinner("Planning role-specific interview questions..."):
+                    try:
+                        new_plan = core.interview_plan(screening)
+                    except Exception as exc:
+                        st.error(_friendly_error(exc, "Interview plan"))
+                    else:
+                        istate["plan"] = new_plan
+                        if not history:
+                            istate["active"] = (
+                                {"requirement_id": new_plan[0]["requirement_id"], "question": new_plan[0]["question"]}
+                                if new_plan else None
+                            )
+                            istate["last_decision"] = None
+                            istate["changed_req_id"] = None
+                        if not new_plan:
+                            st.info("No open requirements need interview questions.")
+                        st.rerun()
+        with btn_c2:
+            if st.button("Reset interview", key=f"reset_iv_{cid}", width="stretch", disabled=not (plan or history or last)):
+                st.session_state["interview_states"][cid] = {
+                    "plan": [], "history": [], "active": None, "last_decision": None, "changed_req_id": None,
+                }
+                st.session_state["override_quote"] = None
+                st.rerun()
+
+        # Latest controller decision card
+        if last:
+            action = last["action"]
+            decision_cls = f"resift-card-decision resift-decision-{html.escape(action)}"
+            a_quote = _mask_if_blind(last.get("answer_quote") or "", blind)
+            r_quote = _mask_if_blind(last.get("resume_quote") or "", blind)
+            reason = _mask_if_blind(last.get("reason") or "", blind)
+
+            quotes_html = ""
+            if a_quote:
+                quotes_html += (
+                    '<div class="resift-quote-preview resift-quote-interview">'
+                    f'<strong>Answer quote:</strong> {html.escape(a_quote)}</div>'
+                )
+            if r_quote:
+                q_cls = "resift-quote-preview resift-quote-contradiction" if action == "contradiction" else "resift-quote-preview"
+                quotes_html += (
+                    f'<div class="{q_cls}">'
+                    f'<strong>Resume quote:</strong> {html.escape(r_quote)}</div>'
+                )
+            st.markdown(
+                f'<div class="{decision_cls}">'
+                '<div class="resift-req-head">'
+                f'<span class="resift-req-id">{html.escape(last["asked_id"])}</span>'
+                f'{_badge_html(action, ACTION_LABELS)}'
+                '</div>'
+                f'<p class="resift-reason" style="opacity:0.92;margin-top:0.28rem;">{html.escape(reason)}</p>'
+                f'{quotes_html}'
+                '</div>',
+                unsafe_allow_html=True,
+            )
+            if r_quote:
+                if st.button("Show resume quote", key=f"show_iv_quote_{cid}_{len(history)}", width="stretch"):
+                    st.session_state["selected_req_id"] = last["asked_id"]
+                    st.session_state["override_quote"] = (
+                        f"{last['asked_id']} · Controller resume quote",
+                        last["resume_quote"],
+                    )
                     st.rerun()
 
-        if st.button("Reload saved candidates", width="stretch"):
-            _reload_saved_screenings()
-            st.rerun()
+        # Active question & answer box
+        if active and active.get("requirement_id"):
+            plan_item = next((p for p in plan if p["requirement_id"] == active["requirement_id"]), None)
+            shown_q = _mask_if_blind(active["question"], blind)
+            st.markdown(
+                '<div class="resift-req-head" style="margin-top:0.45rem;">'
+                f'<span class="resift-req-id">Ask about {html.escape(active["requirement_id"])}</span>'
+                '</div>'
+                f'<p class="resift-q-box">{html.escape(shown_q)}</p>',
+                unsafe_allow_html=True,
+            )
+            if plan_item:
+                shown_why = _mask_if_blind(plan_item.get("why") or "", blind)
+                good_items = plan_item.get("good_answer_includes") or []
+                bullets = "".join(
+                    f"<li>{html.escape(_mask_if_blind(g, blind))}</li>" for g in good_items
+                )
+                why_html = f'<p class="resift-reason"><strong>Why:</strong> {html.escape(shown_why)}</p>' if shown_why else ""
+                good_html = (
+                    f'<p class="resift-reason" style="margin-top:0.25rem;"><strong>Good answer includes:</strong></p>'
+                    f'<ul class="resift-good-list">{bullets}</ul>'
+                    if bullets else ""
+                )
+                st.markdown(why_html + good_html, unsafe_allow_html=True)
+
+            answer_key = f"iv_ans_{cid}_{len(history)}"
+            answer = st.text_area(
+                "Candidate answer",
+                key=answer_key,
+                height=92,
+                placeholder="Paste or type the candidate's answer...",
+            )
+            if st.button("Submit answer", key=f"submit_iv_{cid}_{len(history)}", type="primary", width="stretch"):
+                if not answer.strip():
+                    st.warning("Enter the candidate's answer before submitting.")
+                else:
+                    asked_id = active["requirement_id"]
+                    new_history = history + [{
+                        "requirement_id": asked_id,
+                        "question": active["question"],
+                        "answer": answer.strip(),
+                    }]
+                    with st.spinner("Choosing next interview move..."):
+                        try:
+                            step = core.next_step(screening, new_history)
+                            updated_screening = step["screening"]
+                            core.save_screening(updated_screening)
+                        except Exception as exc:
+                            st.error(_friendly_error(exc, "Interview controller"))
+                        else:
+                            _upsert_screening(updated_screening)
+                            istate["history"] = new_history
+                            istate["changed_req_id"] = asked_id
+                            istate["last_decision"] = {
+                                "action": step["action"],
+                                "asked_id": asked_id,
+                                "reason": step.get("reason", ""),
+                                "answer_quote": step.get("answer_quote", ""),
+                                "resume_quote": step.get("resume_quote", ""),
+                            }
+                            if step["action"] == "done" or not step.get("requirement_id"):
+                                istate["active"] = None
+                            else:
+                                istate["active"] = {
+                                    "requirement_id": step["requirement_id"],
+                                    "question": step["question"],
+                                }
+                            st.session_state["selected_req_id"] = asked_id
+                            if step.get("resume_quote"):
+                                st.session_state["override_quote"] = (
+                                    f"{asked_id} · Controller resume quote",
+                                    step["resume_quote"],
+                                )
+                            else:
+                                st.session_state["override_quote"] = None
+                            st.rerun()
+        elif last and last["action"] == "done":
+            st.success("Interview complete — no open requirements remain.")
+        elif not plan:
+            st.caption("Click **Start interview** to generate questions for unclear and missing requirements.")
+
+        if plan:
+            with st.expander(f"Planned questions ({len(plan)})", expanded=False):
+                for item in plan:
+                    st.markdown(
+                        f"**{item['requirement_id']}** — {_mask_if_blind(item['question'], blind)}\n\n"
+                        f"*Why:* {_mask_if_blind(item.get('why', ''), blind)}"
+                    )
+                    for point in item.get("good_answer_includes") or []:
+                        st.markdown(f"- {_mask_if_blind(point, blind)}")
+
+        if history:
+            with st.expander(f"Interview turns ({len(history)})", expanded=False):
+                for idx, turn in enumerate(history, start=1):
+                    st.markdown(
+                        f"**Turn {idx} ({turn['requirement_id']}):** "
+                        f"{_mask_if_blind(turn['question'], blind)}\n\n"
+                        f"> {_mask_if_blind(turn['answer'], blind)}"
+                    )
 
 
 def _render_middle_pane(blind: bool) -> None:
-    st.markdown('<p class="resift-pane-title">2 · Evidence table</p>', unsafe_allow_html=True)
+    st.markdown('<p class="resift-pane-title">2 · Evidence &amp; interview</p>', unsafe_allow_html=True)
     screening = _current_screening()
     if screening is None:
         st.markdown(
             '<div class="resift-empty">'
             '<strong>No candidates screened yet.</strong><br/>'
-            'Load a job description and one or more resumes on the left, extract or enter '
-            'requirements, and click <b>Screen resumes</b>. Every claim appears here with its '
-            'exact resume line.'
+            'Load a job description and resumes on the left, extract or enter requirements, '
+            'and click <b>Screen resumes</b>. Evidence and live interview controls appear here.'
             '</div>',
             unsafe_allow_html=True,
         )
         return
 
-    display_name = screening["candidate_id"] if blind else (screening.get("name") or screening["candidate_id"])
-    summary_text = core.mask(screening.get("summary") or "") if blind else (screening.get("summary") or "")
+    cid = screening["candidate_id"]
+    istate = _interview_state(cid)
+    changed_id = istate["changed_req_id"]
+
+    display_name = cid if blind else (screening.get("name") or cid)
+    summary_text = _mask_if_blind(screening.get("summary") or "", blind)
+    gkey = _group_key(screening)
+    glabel = dict(GROUPS).get(gkey, gkey)
     st.markdown(
         '<div class="resift-card">'
         f'<p class="resift-cand-name">{html.escape(display_name)}</p>'
-        f'<p class="resift-cand-meta">Source: {html.escape(screening.get("source", ""))}'
+        f'<p class="resift-cand-meta">Group: {html.escape(glabel)} · Source: {html.escape(screening.get("source", ""))}'
         + (" · Blind mode active" if blind else "")
         + '</p>'
         f'<p class="resift-summary">{html.escape(summary_text)}</p>'
@@ -618,54 +889,97 @@ def _render_middle_pane(blind: bool) -> None:
         selected_id = records[0]["requirement_id"]
         st.session_state["selected_req_id"] = selected_id
 
-    st.caption("Select a row to highlight its exact line in the resume viewer.")
+    st.caption("Columns shown on each row: **Resume evidence** and **Interview**. Click Highlight to view the quote.")
     for record in records:
         rid = record["requirement_id"]
         req = req_by_id.get(rid, {"text": rid, "priority": "must"})
         eff_status = _effective_status(record)
         orig_status = record["status"]
         override = record.get("human_override")
+        iv = record.get("interview")
         is_selected = rid == selected_id
+        is_updated = rid == changed_id
         prio = req.get("priority", "must")
         prio_cls = "resift-prio resift-prio-must" if prio == "must" else "resift-prio"
 
         raw_quote = record.get("quote") or ""
-        shown_quote = core.mask(raw_quote).strip() if (blind and raw_quote) else raw_quote.strip()
-        shown_reason = core.mask(record.get("reason") or "") if blind else (record.get("reason") or "")
+        shown_quote = _mask_if_blind(raw_quote, blind).strip()
+        shown_reason = _mask_if_blind(record.get("reason") or "", blind)
 
         was_html = ""
         if override:
             orig_label = STATUS_LABELS.get(orig_status, (orig_status, ""))[0]
             was_html = f'<span class="resift-was">Was: {html.escape(orig_label)}</span>'
 
+        iv_badge_html = ""
+        iv_quote_html = ""
+        if iv and iv.get("status"):
+            iv_badge_html = (
+                f' <span class="resift-lbl">Interview:</span>'
+                f'{_badge_html(iv["status"], INTERVIEW_LABELS)}'
+            )
+            iv_q = _mask_if_blind(iv.get("quote") or "", blind).strip()
+            if iv_q:
+                iv_q_cls = (
+                    "resift-quote-preview resift-quote-contradiction"
+                    if iv["status"] == "contradiction"
+                    else "resift-quote-preview resift-quote-interview"
+                )
+                iv_quote_html = f'<div class="{iv_q_cls}"><strong>Interview quote:</strong> {html.escape(iv_q)}</div>'
+
+        updated_pill = (
+            ' <span class="resift-badge resift-badge-updated">Updated live</span>'
+            if is_updated else ""
+        )
+
         quote_html = ""
         if shown_quote:
             q_cls = "resift-quote-preview resift-quote-preview-active" if is_selected else "resift-quote-preview"
             quote_html = f'<div class="{q_cls}">{html.escape(shown_quote)}</div>'
 
-        with st.container(border=True):
+        card_html = (
+            '<div class="resift-req-head">'
+            f'<span class="resift-req-id">{html.escape(rid)}</span>'
+            f'<span class="{prio_cls}">{html.escape(PRIORITY_LABELS.get(prio, prio))}</span>'
+            f'<span class="resift-lbl">Resume:</span>{_badge_html(eff_status, STATUS_LABELS)}{was_html}'
+            f'{iv_badge_html}{updated_pill}'
+            '</div>'
+            f'<p class="resift-req-text">{html.escape(req.get("text", ""))}</p>'
+            f'<p class="resift-reason">{html.escape(shown_reason)}</p>'
+            f'{quote_html}{iv_quote_html}'
+        )
+
+        if is_updated:
             info_col, btn_col = st.columns([0.80, 0.20], vertical_alignment="center")
             with info_col:
-                st.markdown(
-                    '<div class="resift-req-head">'
-                    f'<span class="resift-req-id">{html.escape(rid)}</span>'
-                    f'<span class="{prio_cls}">{html.escape(PRIORITY_LABELS.get(prio, prio))}</span>'
-                    f'{_status_badge_html(eff_status)}{was_html}'
-                    '</div>'
-                    f'<p class="resift-req-text">{html.escape(req.get("text", ""))}</p>'
-                    f'<p class="resift-reason">{html.escape(shown_reason)}</p>'
-                    f'{quote_html}',
-                    unsafe_allow_html=True,
-                )
+                st.markdown(f'<div class="resift-card-updated">{card_html}</div>', unsafe_allow_html=True)
             with btn_col:
                 if st.button(
                     "Showing" if is_selected else "Highlight",
-                    key=f"row_{screening['candidate_id']}_{rid}",
+                    key=f"row_{cid}_{rid}",
                     type="primary" if is_selected else "secondary",
                     width="stretch",
                 ):
                     st.session_state["selected_req_id"] = rid
+                    st.session_state["override_quote"] = None
                     st.rerun()
+        else:
+            with st.container(border=True):
+                info_col, btn_col = st.columns([0.80, 0.20], vertical_alignment="center")
+                with info_col:
+                    st.markdown(card_html, unsafe_allow_html=True)
+                with btn_col:
+                    if st.button(
+                        "Showing" if is_selected else "Highlight",
+                        key=f"row_{cid}_{rid}",
+                        type="primary" if is_selected else "secondary",
+                        width="stretch",
+                    ):
+                        st.session_state["selected_req_id"] = rid
+                        st.session_state["override_quote"] = None
+                        st.rerun()
+
+    _render_interview_panel(screening, blind)
 
 
 def _render_right_pane(blind: bool) -> None:
@@ -686,18 +1000,24 @@ def _render_right_pane(blind: bool) -> None:
         (r for r in records if r["requirement_id"] == st.session_state["selected_req_id"]),
         None,
     )
-    quote = (selected or {}).get("quote") or ""
+    override_q = st.session_state.get("override_quote")
+    if override_q:
+        source_label, quote = override_q
+    else:
+        source_label = selected["requirement_id"] if selected else ""
+        quote = (selected or {}).get("quote") or ""
+
     resume_html, match_state = _highlight_resume(screening.get("resume_text", ""), quote, blind)
 
     mode_label = "Masked view (Blind mode)" if blind else "Original text"
-    if selected:
-        st.caption(f"{mode_label} · Selected: **{selected['requirement_id']}**")
+    if source_label:
+        st.caption(f"{mode_label} · Selected: **{source_label}**")
     else:
         st.caption(mode_label)
 
-    if selected and match_state == "empty":
-        st.info(f"No matching quote in the resume for {selected['requirement_id']}.")
-    elif selected and match_state == "missing":
+    if source_label and match_state == "empty":
+        st.info(f"No matching quote in the resume for {source_label}.")
+    elif source_label and match_state == "missing":
         st.warning("Selected quote could not be matched verbatim in the displayed text.")
 
     st.markdown(f'<div class="resift-resume">{resume_html}</div>', unsafe_allow_html=True)
@@ -707,15 +1027,11 @@ def _render_right_pane(blind: bool) -> None:
         st.markdown("**Flags**")
         for flag in flags:
             ftype = html.escape(str(flag.get("type", "flag")).replace("_", " ").title())
-            fmsg = str(flag.get("message", ""))
-            fquote = str(flag.get("quote", ""))
-            if blind:
-                fmsg = core.mask(fmsg)
-                fquote = core.mask(fquote)
+            fmsg = _mask_if_blind(str(flag.get("message", "")), blind)
+            fquote = _mask_if_blind(str(flag.get("quote", "")), blind)
             quote_line = (
                 f'<div style="margin-top:0.25rem;font-family:monospace;">{html.escape(fquote)}</div>'
-                if fquote
-                else ""
+                if fquote else ""
             )
             st.markdown(
                 f'<div class="resift-flag"><strong>{ftype}:</strong> {html.escape(fmsg)}{quote_line}</div>',
@@ -730,7 +1046,7 @@ def main() -> None:
     blind = bool(st.session_state["blind_mode"])
     _render_header()
 
-    left_col, mid_col, right_col = st.columns([0.27, 0.41, 0.32], gap="medium")
+    left_col, mid_col, right_col = st.columns([0.26, 0.43, 0.31], gap="medium")
     with left_col:
         _render_left_pane(blind)
     with mid_col:
