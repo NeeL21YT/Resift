@@ -9,8 +9,10 @@ or hire/reject recommendations.
 from __future__ import annotations
 
 import copy
+import hmac
 import html
 import math
+import os
 import re
 import sys
 from pathlib import Path
@@ -187,6 +189,20 @@ CSS = """
     margin: 0.25rem 0 0.35rem 0;
   }
   .resift-good-list { font-size: 0.8rem; color: inherit; opacity: 0.84; margin: 0.2rem 0 0 1.1rem; }
+  .resift-trace-row {
+    font-size: 0.76rem; padding: 0.36rem 0.55rem; margin-bottom: 0.3rem;
+    border-radius: 6px; border: 1px solid rgba(148, 163, 184, 0.28);
+    background: rgba(148, 163, 184, 0.08); color: inherit; line-height: 1.38;
+  }
+  .resift-trace-fail { border-left: 3px solid #f59e0b; background: rgba(245, 158, 11, 0.1); }
+  .resift-audit-row {
+    font-size: 0.76rem; padding: 0.4rem 0.55rem; margin-bottom: 0.32rem;
+    border-radius: 6px; border: 1px solid rgba(148, 163, 184, 0.28);
+    background: rgba(148, 163, 184, 0.07); color: inherit; line-height: 1.4;
+  }
+  .resift-audit-active { border: 1.5px solid #eab308; background: rgba(250, 204, 21, 0.1); }
+  .resift-mode-demo { color: #1e3a8a; background: #dbeafe; border: 1px solid #60a5fa; }
+  .resift-mode-live { color: #14532d; background: #dcfce7; border: 1px solid #4ade80; }
 </style>
 """
 
@@ -208,6 +224,10 @@ def _init_state() -> None:
         "pool_result": None,       # PoolAnswer dict
         "pool_question": "",
         "blind_mode": False,
+        "demo_mode": True,
+        "demo_toggle_rev": 0,
+        "live_unlocked": False,
+        "show_pw_prompt": False,
         "loaded_saved": False,
     }
     for key, value in defaults.items():
@@ -217,6 +237,21 @@ def _init_state() -> None:
     if not st.session_state["loaded_saved"]:
         st.session_state["loaded_saved"] = True
         _reload_saved_screenings()
+
+
+def _get_secret(name: str) -> str:
+    """Read a host secret or environment variable without ever printing or logging it."""
+    try:
+        value = st.secrets.get(name, "")
+    except Exception:
+        value = ""
+    if not value:
+        value = os.environ.get(name, "")
+    return str(value).strip()
+
+
+def _sync_demo_mode() -> None:
+    core.set_demo_mode(bool(st.session_state["demo_mode"]))
 
 
 def _clear_evaluations(cid: str) -> None:
@@ -411,22 +446,85 @@ def _render_batch_progress(container, rows: list[dict]) -> None:
 
 
 def _render_header() -> None:
-    top_left, top_right = st.columns([0.82, 0.18], vertical_alignment="center")
+    demo_locked = _get_secret("DEMO_MODE") == "1"
+    app_password = _get_secret("APP_PASSWORD")
+    if demo_locked and not app_password:
+        st.session_state["demo_mode"] = True
+
+    top_left, top_mid, top_right = st.columns([0.66, 0.18, 0.16], vertical_alignment="center")
     with top_left:
+        mode_pill = (
+            '<span class="resift-badge resift-mode-demo">Demo mode (cached)</span>'
+            if st.session_state["demo_mode"]
+            else '<span class="resift-badge resift-mode-live">Live API mode</span>'
+        )
         st.markdown(
             '<div class="resift-topbar">'
             '<div><span class="resift-title">Resift</span>'
             '<span class="resift-tagline">Every hiring claim, with receipts.</span></div>'
+            '<div style="display:flex;gap:0.45rem;align-items:center;flex-wrap:wrap;">'
+            f'{mode_pill}'
             '<span class="resift-notice">Made-up resumes only — do not upload real candidate data</span>'
-            '</div>',
+            '</div></div>',
             unsafe_allow_html=True,
         )
+    with top_mid:
+        toggle_key = f"demo_mode_toggle_{st.session_state['demo_toggle_rev']}"
+        desired_demo = st.toggle(
+            "Demo mode",
+            value=bool(st.session_state["demo_mode"]),
+            key=toggle_key,
+            disabled=demo_locked and not app_password,
+            help="Reads only cached responses so public links never burn API quota.",
+        )
+        if desired_demo != st.session_state["demo_mode"]:
+            if desired_demo:
+                st.session_state["demo_mode"] = True
+                st.session_state["show_pw_prompt"] = False
+            elif app_password and not st.session_state["live_unlocked"]:
+                st.session_state["show_pw_prompt"] = True
+            else:
+                st.session_state["demo_mode"] = False
+                st.session_state["show_pw_prompt"] = False
+            st.session_state["demo_toggle_rev"] += 1
+            _sync_demo_mode()
+            st.rerun()
     with top_right:
         st.toggle(
             "Blind mode",
             key="blind_mode",
             help="Hides candidate name and education, masks the resume viewer, and masks quotes.",
         )
+
+    if demo_locked and not app_password:
+        st.caption("Demo mode is locked on because `DEMO_MODE=1` is set.")
+
+    if st.session_state["show_pw_prompt"] and st.session_state["demo_mode"]:
+        with st.container(border=True):
+            pw_col, btn_col, cancel_col = st.columns([0.62, 0.22, 0.16], vertical_alignment="bottom")
+            with pw_col:
+                entered = st.text_input(
+                    "Enter APP_PASSWORD to enable live API mode",
+                    type="password",
+                    key="live_pw_input",
+                    placeholder="Password",
+                )
+            with btn_col:
+                if st.button("Unlock live mode", type="primary", width="stretch", key="unlock_live_btn"):
+                    if entered and hmac.compare_digest(entered, app_password):
+                        st.session_state["live_unlocked"] = True
+                        st.session_state["demo_mode"] = False
+                        st.session_state["show_pw_prompt"] = False
+                        st.session_state["demo_toggle_rev"] += 1
+                        _sync_demo_mode()
+                        st.rerun()
+                    else:
+                        st.error("Incorrect password — staying in Demo mode.")
+            with cancel_col:
+                if st.button("Cancel", width="stretch", key="cancel_live_btn"):
+                    st.session_state["show_pw_prompt"] = False
+                    st.session_state["demo_toggle_rev"] += 1
+                    st.rerun()
 
 
 def _render_pool_search(screenings: list[dict], blind: bool) -> None:
@@ -1223,14 +1321,123 @@ def _render_middle_pane(blind: bool) -> None:
         _render_report_tab(screening, blind)
 
 
+def _render_trust_panels(screening: dict, blind: bool) -> None:
+    resume_text = screening.get("resume_text", "")
+    flags = screening.get("flags") or []
+    if flags:
+        st.markdown(f"**Flags ({len(flags)})**")
+        for flag in flags:
+            ftype = html.escape(str(flag.get("type", "flag")).replace("_", " ").title())
+            fmsg = _mask_if_blind(str(flag.get("message", "")), blind, resume_text)
+            fquote = _mask_if_blind(str(flag.get("quote", "")), blind, resume_text)
+            quote_line = (
+                f'<div style="margin-top:0.25rem;font-family:monospace;">{html.escape(fquote)}</div>'
+                if fquote else ""
+            )
+            st.markdown(
+                f'<div class="resift-flag"><strong>{ftype}:</strong> {html.escape(fmsg)}{quote_line}</div>',
+                unsafe_allow_html=True,
+            )
+    else:
+        st.caption("Flags: none raised for this candidate.")
+
+    # --- Agent steps (trace) ---
+    trace = screening.get("trace") or []
+    failed_count = sum(1 for entry in trace if not entry.get("ok", True))
+    trace_label = f"Agent steps ({len(trace)} calls · {failed_count} fallback/failed)" if trace else "Agent steps (0)"
+    with st.expander(trace_label, expanded=failed_count > 0):
+        if not trace:
+            st.caption("No model call trace recorded for this screening.")
+        else:
+            rows_html = []
+            for entry in trace:
+                ok = bool(entry.get("ok", True))
+                step = html.escape(str(entry.get("step", "")))
+                provider = html.escape(str(entry.get("provider", "")))
+                model = html.escape(str(entry.get("model", "")))
+                ms = entry.get("ms", 0)
+                time_label = "Cached (0 ms)" if (ok and ms == 0) else f"{ms} ms"
+                badge = (
+                    '<span class="resift-badge resift-badge-supported">OK</span>'
+                    if ok else '<span class="resift-badge resift-badge-unclear">Fallback</span>'
+                )
+                err_text = entry.get("error") or ""
+                err_html = (
+                    f'<div style="opacity:0.85;margin-top:0.15rem;">'
+                    f'{html.escape(_mask_if_blind(str(err_text), blind, resume_text))}</div>'
+                    if err_text else ""
+                )
+                cls = "resift-trace-row" if ok else "resift-trace-row resift-trace-fail"
+                model_str = f"{provider} / {model}" if model else provider
+                rows_html.append(
+                    f'<div class="{cls}">'
+                    f'<div class="resift-req-head"><strong>{step}</strong> {badge} '
+                    f'<span style="opacity:0.75;">{html.escape(time_label)}</span></div>'
+                    f'<div style="font-family:monospace;opacity:0.88;">{model_str}</div>'
+                    f'{err_html}</div>'
+                )
+            st.markdown("".join(rows_html), unsafe_allow_html=True)
+
+    # --- Audit log ---
+    records = screening.get("records") or []
+    selected_id = st.session_state["selected_req_id"]
+    with st.expander(f"Audit log ({len(records)} records)", expanded=False):
+        if not records:
+            st.caption("No requirement records to audit.")
+        else:
+            audit_html = []
+            for rec in records:
+                rid = rec["requirement_id"]
+                is_active = rid == selected_id
+                cls = "resift-audit-row resift-audit-active" if is_active else "resift-audit-row"
+                source = html.escape(str(rec.get("source", "")))
+                step = html.escape(str(rec.get("step", "")))
+                provider = html.escape(str(rec.get("provider", "")))
+                model = html.escape(str(rec.get("model", "")))
+                model_str = f"{provider}/{model}" if model else provider
+                orig_label = STATUS_LABELS.get(rec["status"], (rec["status"], ""))[0]
+                rec_quote = _mask_if_blind(rec.get("quote") or "", blind, resume_text)
+                q_line = (
+                    f'<div style="font-family:monospace;opacity:0.85;">Resume: {html.escape(rec_quote)}</div>'
+                    if rec_quote else ""
+                )
+                iv = rec.get("interview")
+                iv_line = ""
+                if iv and iv.get("status"):
+                    iv_q = _mask_if_blind(iv.get("quote") or "", blind, resume_text)
+                    iv_lbl = INTERVIEW_LABELS.get(iv["status"], (iv["status"], ""))[0]
+                    iv_line = (
+                        f'<div style="opacity:0.9;">Interview: <strong>{html.escape(iv_lbl)}</strong>'
+                        + (f" — {html.escape(iv_q)}" if iv_q else "")
+                        + '</div>'
+                    )
+                ov = rec.get("human_override")
+                ov_line = ""
+                if ov:
+                    ov_lbl = STATUS_LABELS.get(ov.get("status", ""), (ov.get("status", ""), ""))[0]
+                    ov_note = _mask_if_blind(ov.get("note") or "", blind, resume_text)
+                    ov_at = html.escape(str(ov.get("at", "")))
+                    ov_line = (
+                        f'<div style="color:#d8b4fe;">Override: <strong>{html.escape(ov_lbl)}</strong>'
+                        f' ({ov_at}) — {html.escape(ov_note)}</div>'
+                    )
+                audit_html.append(
+                    f'<div class="{cls}">'
+                    f'<strong>{html.escape(rid)}</strong> · AI: {html.escape(orig_label)} · '
+                    f'<span style="opacity:0.78;">{source} · {step} · {model_str}</span>'
+                    f'{q_line}{iv_line}{ov_line}</div>'
+                )
+            st.markdown("".join(audit_html), unsafe_allow_html=True)
+
+
 def _render_right_pane(blind: bool) -> None:
-    st.markdown('<p class="resift-pane-title">3 · Resume viewer</p>', unsafe_allow_html=True)
+    st.markdown('<p class="resift-pane-title">3 · Resume viewer &amp; trust</p>', unsafe_allow_html=True)
     screening = _current_screening()
     if screening is None:
         st.markdown(
             '<div class="resift-empty">'
-            'Resume text appears here once a candidate is selected. Clicking any evidence row '
-            'or pool source highlights the exact quoted line.'
+            'Resume text, flags, agent steps, and audit log appear here once a candidate is '
+            'selected. Clicking any evidence row or pool source highlights the exact quoted line.'
             '</div>',
             unsafe_allow_html=True,
         )
@@ -1251,8 +1458,13 @@ def _render_right_pane(blind: bool) -> None:
 
     resume_html, match_state = _highlight_resume(resume_text, quote, blind)
 
+    flags_count = len(screening.get("flags") or [])
     mode_label = "Masked view (Blind mode)" if blind else "Original text"
-    st.caption(f"{mode_label} · Selected: **{source_label}**" if source_label else mode_label)
+    flag_tag = f" · **{flags_count} flag{'s' if flags_count != 1 else ''}**" if flags_count else ""
+    st.caption(
+        f"{mode_label} · Selected: **{source_label}**{flag_tag}"
+        if source_label else f"{mode_label}{flag_tag}"
+    )
 
     if source_label and match_state == "empty":
         st.info(f"No matching quote in the resume for {source_label}.")
@@ -1260,28 +1472,14 @@ def _render_right_pane(blind: bool) -> None:
         st.warning("Selected quote could not be matched verbatim in the displayed text.")
 
     st.markdown(f'<div class="resift-resume">{resume_html}</div>', unsafe_allow_html=True)
-
-    flags = screening.get("flags") or []
-    if flags:
-        st.markdown("**Flags**")
-        for flag in flags:
-            ftype = html.escape(str(flag.get("type", "flag")).replace("_", " ").title())
-            fmsg = _mask_if_blind(str(flag.get("message", "")), blind, resume_text)
-            fquote = _mask_if_blind(str(flag.get("quote", "")), blind, resume_text)
-            quote_line = (
-                f'<div style="margin-top:0.25rem;font-family:monospace;">{html.escape(fquote)}</div>'
-                if fquote else ""
-            )
-            st.markdown(
-                f'<div class="resift-flag"><strong>{ftype}:</strong> {html.escape(fmsg)}{quote_line}</div>',
-                unsafe_allow_html=True,
-            )
+    _render_trust_panels(screening, blind)
 
 
 def main() -> None:
     st.set_page_config(page_title="Resift", layout="wide", initial_sidebar_state="collapsed")
     st.markdown(CSS, unsafe_allow_html=True)
     _init_state()
+    _sync_demo_mode()
     blind = bool(st.session_state["blind_mode"])
     _render_header()
 
