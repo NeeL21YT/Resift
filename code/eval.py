@@ -85,6 +85,7 @@ def main():
     with open(SAMPLES / "answer-key.csv", newline="", encoding="utf-8") as handle:
         rows = list(csv.DictReader(handle))
     core.set_demo_mode(False)
+    core.set_limits(False)  # the owner's own run, which makes many calls at once
 
     lines = [f"Resift screening evaluation, {datetime.now():%m/%d/%Y %H:%M}",
              f"{len(rows)} labeled checks on made-up resumes. Real models, demo mode off, "

@@ -27,3 +27,8 @@ Screenings saved before this fix keep the old text until the resumes are screene
   their questions then missed the cache. Demo mode now saves nothing.
 - One damaged saved file hid every candidate. It is now skipped.
 - Resume text could put a remote image or link into the report.
+
+## Rate limit
+
+- Real model calls are capped across all visitors: 20 a minute and 200 a day by default. Cached
+  answers and demo mode are not counted. The counts restart when the app restarts.

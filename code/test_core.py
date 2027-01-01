@@ -6,6 +6,7 @@ import json
 import os
 import tempfile
 import threading
+import time
 import unittest
 from datetime import date
 from pathlib import Path
@@ -60,6 +61,8 @@ class Base(unittest.TestCase):
         core.LLM_CACHE_DIR = Path(folder.name) / "llm"
         core.SCREENINGS_DIR = Path(folder.name) / "screenings"
         core.set_demo_mode(False)
+        core.reset_limits()
+        self.addCleanup(core.reset_limits)
         self.prompts = []
 
     def restore(self, saved):
@@ -322,6 +325,28 @@ class Saved(Base):
         report = core.evaluate(screening, "")["report_markdown"]
         self.assertNotIn("![", report)
         self.assertNotIn("](", report)
+
+
+class Limits(Base):
+    def test_model_calls_are_capped_but_cached_answers_are_free(self):
+        self.model_says(pool_reply("No one."))
+        screening = {"candidate_id": "a", "resume_text": "Asha Iyer", "requirements": [],
+                     "records": []}
+        with mock.patch.dict(os.environ, {"LIMIT_PER_MINUTE": "2"}):
+            core.ask_pool("One?", [screening])
+            core.ask_pool("Two?", [screening])
+            with self.assertRaisesRegex(core.RateLimited, "2 model calls a minute"):
+                core.ask_pool("Three?", [screening])
+            core.ask_pool("One?", [screening])  # cached
+            with mock.patch.object(core.time, "time", return_value=time.time() + 61):
+                core.ask_pool("Three?", [screening])
+        self.assertEqual(len(self.prompts), 3)
+
+    def test_daily_cap_and_a_mistyped_setting(self):
+        with mock.patch.dict(os.environ, {"LIMIT_PER_MINUTE": "many", "LIMIT_PER_DAY": "1"}):
+            core._count_call()
+            with self.assertRaisesRegex(core.RateLimited, "1 model calls a day"):
+                core._count_call()
 
 
 def plan(*ids):

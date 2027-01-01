@@ -20,6 +20,7 @@ import os
 import re
 import threading
 import time
+from collections import deque
 from datetime import date, datetime, timezone
 from pathlib import Path
 
@@ -125,6 +126,47 @@ class NotInDemoCache(RuntimeError):
     pass
 
 
+class RateLimited(RuntimeError):
+    pass
+
+
+# Model calls allowed across all visitors together, so no one can run up the API quota.
+# Cached answers and demo mode are free. Change with LIMIT_PER_MINUTE and LIMIT_PER_DAY.
+LIMITS = (("LIMIT_PER_MINUTE", 20, 60, "a minute"), ("LIMIT_PER_DAY", 200, 86400, "a day"))
+_calls = deque()  # when each recent model call was made
+_calls_lock = threading.Lock()
+_limits_on = True
+
+
+def set_limits(on: bool) -> None:
+    """Off only for the owner's own command-line runs, which make many calls at once."""
+    global _limits_on
+    _limits_on = bool(on)
+
+
+def reset_limits() -> None:
+    with _calls_lock:
+        _calls.clear()
+
+
+def _count_call() -> None:
+    if not _limits_on:
+        return
+    with _calls_lock:
+        now = time.time()
+        while _calls and now - _calls[0] >= 86400:
+            _calls.popleft()
+        for name, allowed, seconds, period in LIMITS:
+            try:
+                allowed = int(os.getenv(name, "").strip() or allowed)
+            except ValueError:
+                pass  # a mistyped setting keeps the default
+            if sum(now - then < seconds for then in _calls) >= allowed:
+                raise RateLimited(f"Resift has reached its limit of {allowed} model calls {period}. "
+                                  "Try again later, or use demo mode.")
+        _calls.append(now)
+
+
 def set_demo_mode(on: bool) -> None:
     _mode.demo = bool(on)
 
@@ -183,6 +225,7 @@ def _ask(step: str, system: str, user: str, validate, trace: list):
     if demo_mode():
         raise NotInDemoCache(f"This {step} request is not in demo cache. Turn demo mode off to run it.")
 
+    _count_call()
     started = time.time()
     try:
         result = complete(system, user, json_mode=True, validate=is_valid)
@@ -321,7 +364,7 @@ def screen(source_name: str, resume_text: str, requirements: list) -> dict:
                  "Answer again. Copy each quote exactly from the resume.")
         try:
             data, provider, model = _ask("retry_quotes", system, retry, _screening_ok(ids), trace)
-        except (LLMError, NotInDemoCache):
+        except (LLMError, NotInDemoCache, RateLimited):
             pass  # the failed check below still applies
         else:
             second = {str(r["requirement_id"]): r for r in data["records"]}

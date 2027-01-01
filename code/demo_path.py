@@ -77,6 +77,7 @@ def main():
     build = "--build" in sys.argv
     if build:
         core.set_demo_mode(False)
+        core.set_limits(False)  # the owner's own run, which makes many calls at once
         core.LLM_CACHE_DIR.mkdir(parents=True, exist_ok=True)
         (core.LLM_CACHE_DIR.parent / "demo-date.txt").write_text(date.today().isoformat() + "\n")
     else:
