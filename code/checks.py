@@ -155,6 +155,60 @@ def strip_instructions(text: str):
     return "\n".join(lines), removed
 
 
+# ------------------------------------------------------- verdicts and rankings
+
+# Words that recommend a decision. "Built a recommendation engine" is not one.
+VERDICT = re.compile(
+    r"\b(?:i|we)\s+(?:would\s+)?recommend\b"
+    r"|\brecommend(?:s|ed|ation)?:?\s+(?:to\s+)?(?:hir|reject|advanc|shortlist|moving|proceed)\w*"
+    r"|\brecommended\s+for\s+(?:the\s+)?(?:role|hire|next)\b"
+    r"|\b(?:strong|clear|lean|no)[ -]hire\b|\bdo not hire\b"
+    r"|\bshould\s+(?:not\s+)?(?:be\s+)?(?:hired?|reject(?:ed)?|advanced?|shortlist(?:ed)?)\b"
+    r"|\b(?:best|strongest|weakest|top)\s+candidate\b"
+    r"|\b\d+\s*(?:/|out of)\s*10\b",
+    re.I)
+
+RANKING = re.compile(
+    r"\b(?:best(?!\s+practices?)|strongest|weakest|worst|shortlist)\b"
+    r"|\btop\s+(?:\d+|candidates?|pick)\b"
+    r"|\bbetter\s+(?:than|candidate|fit)\b"
+    r"|\brank\s+(?:the\s+|these\s+|all\s+)?(?:candidates|them|applicants|people)\b"
+    r"|\bshould\s+(?:i|we)\s+(?:hire|reject|pick|choose|advance|interview)\b"
+    r"|\bwho\s+(?:do|should|would)\s+(?:you|i|we)?\s*(?:recommend|hire|pick|choose|reject|advance)\b",
+    re.I)
+
+
+def has_verdict(text: str) -> bool:
+    return bool(VERDICT.search(text))
+
+
+def drop_verdicts(text: str) -> str:
+    """Remove any sentence that recommends a decision."""
+    return " ".join(s for s in re.split(r"(?<=[.!?])\s+", text.strip()) if s and not has_verdict(s))
+
+
+def asks_for_ranking(question: str) -> bool:
+    return bool(RANKING.search(question))
+
+
+def alias_names(text: str, resumes: dict) -> str:
+    """Replace candidate names in text with labels. resumes maps label -> resume text."""
+    names = {}
+    for label, resume in resumes.items():
+        found = next(filter(None, map(find_name, resume.split("\n")[:3])), None)
+        if found:
+            names[label] = found[1]
+    parts = [part.lower() for name in names.values() for part in name.split()]
+    for label, name in names.items():
+        text = re.sub(r"\b" + re.escape(name) + r"\b", label, text, flags=re.I)
+    for label, name in names.items():
+        for part in name.split():
+            # A part shared by two candidates cannot say which one is meant.
+            if len(part) >= 3 and parts.count(part.lower()) == 1 and part.lower() not in MONTH_WORDS:
+                text = re.sub(r"\b" + re.escape(part) + r"\b", label, text, flags=re.I)
+    return text
+
+
 # ---------------------------------------------------------------------- quotes
 
 def locate_quote(quote: str, masked: str, original: str):

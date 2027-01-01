@@ -318,6 +318,128 @@ class Interview(Base):
         self.assertIn("embedded_instruction", [f["type"] for f in step["screening"]["flags"]])
 
 
+def notes_reply(*items, summary="Notes covered two areas."):
+    return {"summary": summary,
+            "assessed": [{"requirement_id": rid, "evidence_quote": quote, "finding": finding}
+                         for rid, quote, finding in items]}
+
+
+def pool_reply(text, *sources):
+    return {"answer": text,
+            "sources": [{"candidate_id": c, "requirement_id": r, "quote": q} for c, r, q in sources]}
+
+
+class Evaluator(Base):
+    resume = "Dev Rao - dev@example.com\nDev built the SQL reports."
+    requirements = [req("R2", "Has shipped AI."), req("R3", "Uses SQL."),
+                    req("R4", "Runs A/B tests."), req("N1", "B2B.", priority="nice")]
+    notes = "Dev said they shipped a chatbot.\nDev wrote SQL weekly.\nStrong hire."
+
+    def screening(self):
+        self.model_says(answer([("R2", "not_found", ""), ("R3", "supported", "[Candidate] built the SQL reports."),
+                                ("R4", "unclear", ""), ("N1", "not_found", "")]))
+        screening = core.screen("a.txt", self.resume, self.requirements)
+        self.prompts.clear()
+        return screening
+
+    def test_only_what_the_notes_cover_is_assessed(self):
+        screening = self.screening()
+        self.model_says(notes_reply(
+            ("R2", "[Candidate] said they shipped a chatbot.", "Shipped a chatbot. I recommend hiring."),
+            ("R3", "wrote SQL weekly", "Weekly SQL."),
+            ("R4", "ran forty experiments", "Invented."),
+            ("N1", "Strong hire.", "Opinion."),
+            ("R9", "wrote SQL weekly", "Unknown requirement."),
+            summary="Two areas were covered. They should be hired."))
+        result = core.evaluate(screening, self.notes)
+        self.assertEqual([a["requirement_id"] for a in result["assessed"]], ["R2", "R3"])
+        self.assertEqual(result["assessed"][0]["evidence_quote"], "Dev said they shipped a chatbot.")
+        self.assertEqual(result["assessed"][0]["finding"], "Shipped a chatbot.")
+        self.assertEqual(result["not_assessed"], ["R4", "N1"])
+        self.assertEqual(result["summary"], "Two areas were covered.")
+        report = result["report_markdown"]
+        self.assertFalse(checks.has_verdict(report))
+        self.assertTrue(report.endswith("Decision: to be made by the hiring team"))
+        self.assertLess(report.index("## Flags"), report.index("## Not assessed"))
+        self.assertNotIn("Dev Rao", self.prompts[0])
+
+    def test_blind_report_hides_the_name_everywhere(self):
+        screening = self.screening()
+        self.model_says(notes_reply(("R3", "wrote SQL weekly", "Weekly SQL.")))
+        open_report = core.evaluate(screening, self.notes)
+        blind = core.evaluate(screening, self.notes, blind=True)
+        self.assertIn("Dev", open_report["report_markdown"])
+        self.assertNotRegex(json.dumps(blind), r"\bDev\b|\bRao\b|example\.com")
+
+    def test_live_interview_evidence_counts(self):
+        screening = self.screening()
+        screening["records"][2]["interview"] = {"status": "covered", "quote": "I ran 9 tests"}
+        result = core.evaluate(screening, "")
+        self.assertEqual(result["not_assessed"], ["R2", "N1"])
+        self.assertIn("I ran 9 tests", result["report_markdown"])
+        self.assertEqual(self.prompts, [])
+
+    def test_mask_of_a_quote_knows_the_name(self):
+        self.assertEqual(core.mask("Dev built it.", self.resume), "[Candidate] built it.")
+
+
+class Pool(Base):
+    requirements = [req("R2", "Has shipped AI."), req("R3", "Uses SQL.")]
+
+    def screenings(self):
+        people = [("zed-kumar.txt", "Zed Kumar\nShipped AI.", ("supported", "Shipped AI."), ("not_found", "")),
+                  ("amy-shah.txt", "Amy Shah\nWrote SQL.", ("not_found", ""), ("supported", "Wrote SQL."))]
+        found = []
+        for name, resume, r2, r3 in people:
+            self.model_says(answer([("R2", *r2), ("R3", *r3)]))
+            found.append(core.screen(name, resume, self.requirements))
+        self.prompts.clear()
+        return found
+
+    def test_sources_must_be_real_and_names_are_never_sent(self):
+        screenings = self.screenings()
+        # Sorted by id, so amy-shah is Candidate-1 and zed-kumar is Candidate-2.
+        self.model_says(pool_reply("Candidate-2 shipped AI but has no SQL evidence.",
+                                   ("Candidate-2", "R2", "Shipped AI."), ("Candidate-2", "R3", ""),
+                                   ("Candidate-2", "R2", "Led a rocket."), ("Candidate-7", "R2", "")))
+        result = core.ask_pool("Did Zed Kumar or Amy ship AI but lack SQL?", screenings)
+        self.assertEqual(result["answer"], "zed-kumar shipped AI but has no SQL evidence.")
+        self.assertEqual(result["sources"], [
+            {"candidate_id": "zed-kumar", "requirement_id": "R2", "quote": "Shipped AI."},
+            {"candidate_id": "zed-kumar", "requirement_id": "R3", "quote": ""}])
+        for secret in ("Zed", "Kumar", "Amy", "zed-kumar"):
+            self.assertNotIn(secret, self.prompts[0])
+
+    def test_ranking_is_refused_with_evidence_and_no_model_call(self):
+        screenings = self.screenings()
+        for question in ("Who is best?", "Rank the candidates", "Who should we hire?",
+                         "Who do you recommend?"):
+            result = core.ask_pool(question, screenings)
+            self.assertEqual(result["answer"], core.NO_RANKING, question)
+            self.assertEqual([s["candidate_id"] for s in result["sources"]], ["amy-shah", "zed-kumar"])
+        self.assertEqual(self.prompts, [])
+
+    def test_ordinary_questions_are_not_refused(self):
+        for question in ("Who built a recommendation engine?", "Who follows best practices?",
+                         "Who changed a ranking model?"):
+            self.assertFalse(checks.asks_for_ranking(question), question)
+
+    def test_unsupported_answers_are_not_passed_on(self):
+        self.model_says(pool_reply("Everyone knows Rust.", ("Candidate-9", "R2", "")))
+        screenings = self.screenings()
+        self.model_says(pool_reply("Everyone knows Rust.", ("Candidate-9", "R2", "")))
+        result = core.ask_pool("Who knows Rust?", screenings)
+        self.assertEqual(result, {"answer": core.CANNOT_ANSWER, "sources": []})
+        self.assertEqual(core.ask_pool("Who uses SQL?", [])["answer"], core.CANNOT_ANSWER)
+
+    def test_override_changes_what_the_analyst_sees(self):
+        screenings = self.screenings()
+        screenings[0] = core.override(screenings[0], "R3", "supported", "Seen in interview")
+        self.model_says(pool_reply("No one."))
+        core.ask_pool("Who lacks SQL?", screenings)
+        self.assertEqual(self.prompts[0].count('"status": "supported"'), 3)
+
+
 class Contract(Base):
     def keys(self, item, names):
         self.assertEqual(set(item), set(names.split()))
@@ -357,6 +479,7 @@ class Contract(Base):
         self.assertEqual(actions, ["probe", "done", "contradiction"])
         self.assertIsNone(self.records(screening)["R3"]["interview"], "input was changed")
 
+        self.model_says(notes_reply(("R3", "I use SQL weekly.", "Uses SQL.")))
         evaluation = core.evaluate(screening, "I use SQL weekly.")
         self.keys(evaluation, "summary assessed not_assessed report_markdown")
         self.keys(evaluation["assessed"][0], "requirement_id evidence_quote finding")
@@ -369,6 +492,7 @@ class Contract(Base):
         core.save_screening(changed)
         loaded = core.load_screenings()
         self.assertEqual(loaded, [changed])
+        self.model_says(pool_reply("Candidate-1 uses SQL.", ("Candidate-1", "R3", "")))
         pool = core.ask_pool("Who uses SQL?", loaded)
         self.keys(pool, "answer sources")
         self.keys(pool["sources"][0], "candidate_id requirement_id quote")

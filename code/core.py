@@ -1,12 +1,10 @@
 """The contract between the screen and the logic. The screen imports only this file.
 
-REAL: extract_requirements, screen, mask, interview_plan, next_step, override,
-save_screening, load_screenings.
-STILL FAKE (stage 6): evaluate, ask_pool.
-
 Blind mode, for the screen: a Screening holds the real data. When blind mode is on,
-hide "name" and profile["qualifications"], show mask(resume_text), and pass each
-quote through mask() before showing or highlighting it.
+hide "name" and profile["qualifications"], show mask(resume_text), pass each quote
+through mask(quote, resume_text) before showing or highlighting it, and call
+evaluate(..., blind=True). A candidate_id comes from the file name, so hide it too
+if file names may contain people's names.
 
 next_step: "requirement_id" and "question" are what to ask next. "action" and the
 two quotes describe the answer just given, which is history[-1]. When action is "done",
@@ -24,7 +22,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import checks
-from checks import effective_status, mask  # mask is part of the contract
+from checks import effective_status
 from llm import LLMError, complete
 
 CACHE_DIR = Path(__file__).parent / "cache"
@@ -36,6 +34,11 @@ PRIORITIES = ("must", "nice")
 KINDS = ("experience_years", "evidence")
 ACTIONS = ("probe", "covered", "contradiction", "move_on", "done")
 MAX_TURNS = 3  # the opening answer and two follow-ups
+CANNOT_ANSWER = "The saved records cannot answer that."
+NO_RANKING = ("Resift does not rank candidates or choose between them. These are the supported "
+              "must-have requirements of each candidate, listed alphabetically. "
+              "The decision is yours.")
+STATUS_WORDS = {"supported": "Supported", "unclear": "Unclear", "not_found": "Not found"}
 FOLLOW_UP_QUESTION = ("Could you walk me through one specific example: "
                       "what you did yourself, and what came of it?")
 
@@ -83,6 +86,18 @@ CONTROLLER_PROMPT = (
     '{"action": "probe|covered|contradiction|move_on|done", "requirement_id": "", "question": "", '
     '"reason": "", "answer_quote": "", "resume_quote": ""}.')
 
+EVALUATOR_PROMPT = (
+    "Map the interview notes to requirements. For each one the notes actually address, give an "
+    "exact quote from the notes and a factual finding. Do not fill gaps from anywhere else. "
+    'Return {"summary": "", "assessed": [{"requirement_id": "", "evidence_quote": "", '
+    '"finding": ""}]}.')
+
+POOL_PROMPT = (
+    "Answer the question only from these records, and call candidates by their labels, such as "
+    "Candidate-1. List the records you used as sources. If the records cannot answer, say so. "
+    "Refuse to rank or pick a best candidate, and offer the evidence instead. "
+    'Return {"answer": "", "sources": [{"candidate_id": "", "requirement_id": "", "quote": ""}]}.')
+
 
 class NotInDemoCache(RuntimeError):
     pass
@@ -91,6 +106,15 @@ class NotInDemoCache(RuntimeError):
 def set_demo_mode(on: bool) -> None:
     global _demo_mode
     _demo_mode = bool(on)
+
+
+def mask(resume_text: str, about: str = "") -> str:
+    """Blind-mode view of a resume.
+
+    To mask a quote or other snippet, also pass the candidate's full resume as "about",
+    so that their name is known.
+    """
+    return checks.redact(resume_text, about) if about else checks.mask(resume_text)
 
 
 # ------------------------------------------------------------------ model calls
@@ -479,56 +503,173 @@ def next_step(screening: dict, history: list) -> dict:
                  answer_quote, resume_quote, updated)
 
 
-# ------------------------------------------------ placeholders for stage 6 ----
+# ------------------------------------------------------------------- evaluator
 
-def evaluate(screening: dict, notes: str) -> dict:
-    records = screening["records"]
-    first_line = next((line.strip() for line in notes.splitlines() if line.strip()), "")
+def _evaluation_ok(data) -> bool:
+    return isinstance(data["summary"], str) and all(isinstance(i, dict) for i in data["assessed"])
 
-    assessed = []
-    if first_line and records:
-        target = next((r for r in records if effective_status(r) != "supported"), records[0])
-        assessed.append({"requirement_id": target["requirement_id"],
-                         "evidence_quote": first_line,
-                         "finding": "Placeholder finding based on the first line of the notes."})
 
-    interviewed = {r["requirement_id"]: r["interview"]["quote"] for r in records
-                   if r["interview"] and r["interview"]["quote"]}
-    interviewed.update({a["requirement_id"]: a["evidence_quote"] for a in assessed})
-    not_assessed = [r["requirement_id"] for r in records
-                    if effective_status(r) != "supported" and r["requirement_id"] not in interviewed]
-    summary = "Placeholder summary of the interview notes."
+def _cell(text: str) -> str:
+    return " ".join(text.split()).replace("|", "\\|").replace("<", "&lt;") or "-"
 
-    def cell(text):
-        return " ".join(str(text).split()).replace("|", "\\|") or "-"
 
-    lines = [f"# Evaluation: {screening['name']}", "", summary, "",
+def _title(screening: dict, blind: bool) -> str:
+    if not blind:
+        return screening["name"]
+    name = checks.find_name(screening["resume_text"])
+    parts = [p.lower() for p in name[1].split() if len(p) >= 3] if name else []
+    candidate_id = screening["candidate_id"]
+    return "Candidate" if any(p in candidate_id.lower() for p in parts) else candidate_id
+
+
+def _report(screening, assessed, not_assessed, ignored_notes, blind) -> str:
+    """Built by code: candidate, requirement table, flags, not assessed, decision."""
+    from_notes = {a["requirement_id"]: a["evidence_quote"] for a in assessed}
+    lines = [f"# Evaluation: {_title(screening, blind)}", "",
              "| Requirement | Resume evidence | Interview evidence | Human override |",
              "|---|---|---|---|"]
-    for record in records:
+    for record in screening["records"]:
+        rid = record["requirement_id"]
+        resume = STATUS_WORDS[record["status"]] + (f": {record['quote']}" if record["quote"] else "")
+        interview = []
+        live = record["interview"]
+        if live and live["status"] != "still_open":
+            interview.append(f"{live['status'].capitalize()} (live): {live['quote']}")
+        if rid in from_notes:
+            interview.append(f"Notes: {from_notes[rid]}")
         changed = record["human_override"]
+        override_ = f"{STATUS_WORDS[changed['status']]}: {changed['note']}" if changed else ""
         lines.append("| {} | {} | {} | {} |".format(
-            record["requirement_id"],
-            cell(f"{record['status']}: {record['quote']}" if record["quote"] else record["status"]),
-            cell(interviewed.get(record["requirement_id"], "")),
-            cell(f"{changed['status']}: {changed['note']}" if changed else "")))
-    lines += ["", "## Flags"]
-    lines += [f"- {flag['type']}: {flag['message']}" for flag in screening["flags"]] or ["- None"]
-    lines += ["", "## Not assessed", ", ".join(not_assessed) or "Nothing outstanding",
-              "", "Decision: to be made by the hiring team"]
+            _cell(f"{rid}: {_requirement_text(screening, rid)}"), _cell(resume),
+            _cell("; ".join(interview)), _cell(override_)))
 
+    flags = [f"- {flag['type']}: {flag['message']}" for flag in screening["flags"]]
+    if ignored_notes:
+        flags.append("- embedded_instruction: A line in the interview notes tried to instruct "
+                     "the AI and was ignored.")
+    missing = [f"- {rid}: {_requirement_text(screening, rid)}" for rid in not_assessed]
+    lines += ["", "## Flags", *(flags or ["- None"]),
+              "", "## Not assessed", *(missing or ["- Nothing outstanding"]),
+              "", "Decision: to be made by the hiring team"]
+    report = "\n".join(lines)
+    return checks.redact(report, screening["resume_text"]) if blind else report
+
+
+def evaluate(screening: dict, notes: str, blind: bool = False) -> dict:
+    """blind=True hides the candidate's identity in everything returned."""
+    resume = screening["resume_text"]
+    records = screening["records"]
+    notes = notes.replace("\r\n", "\n")
+    clean, removed = checks.strip_instructions(notes)
+    summary, found = "No usable interview notes were given.", {}
+
+    if clean.strip():
+        masked_notes = checks.redact(clean, resume)
+        wanted = json.dumps([{"id": r["requirement_id"],
+                              "text": _requirement_text(screening, r["requirement_id"])}
+                             for r in records])
+        user = _data(f"Requirements:\n{checks.redact(wanted, resume)}\n\nInterview notes:\n{masked_notes}")
+        data, _, _ = _ask("evaluate", f"{EVALUATOR_PROMPT}\n{SHARED_RULES}", user, _evaluation_ok, [])
+        summary = checks.drop_verdicts(_text(data["summary"])) or "See the findings."
+        ids = {r["requirement_id"] for r in records}
+        for item in data["assessed"]:
+            rid = _text(item.get("requirement_id"))
+            quote = checks.locate_quote(_text_raw(item.get("evidence_quote")), masked_notes, notes)
+            # Keep only words that are really in the notes, and not opinions about hiring.
+            if rid in ids and rid not in found and quote and not checks.has_verdict(quote):
+                found[rid] = {"requirement_id": rid, "evidence_quote": quote,
+                              "finding": checks.drop_verdicts(_text(item.get("finding")))
+                              or "See the quoted notes."}
+
+    assessed = [found[r["requirement_id"]] for r in records if r["requirement_id"] in found]
+    interviewed = set(found) | {
+        r["requirement_id"] for r in records
+        if r["interview"] and r["interview"]["status"] != "still_open"}
+    not_assessed = [r["requirement_id"] for r in records
+                    if effective_status(r) != "supported" and r["requirement_id"] not in interviewed]
+    report = _report(screening, assessed, not_assessed, removed, blind)
+
+    if blind:
+        summary = checks.redact(summary, resume)
+        assessed = [{key: value if key == "requirement_id" else checks.redact(value, resume)
+                     for key, value in item.items()} for item in assessed]
     return {"summary": summary, "assessed": assessed, "not_assessed": not_assessed,
-            "report_markdown": "\n".join(lines)}
+            "report_markdown": report}
+
+
+# ---------------------------------------------------------------- pool analyst
+
+def _pool_ok(data) -> bool:
+    return bool(_text_raw(data["answer"])) and all(
+        "candidate_id" in s and "requirement_id" in s for s in data["sources"])
+
+
+def _source(record: dict) -> dict:
+    return {"candidate_id": record["candidate_id"], "requirement_id": record["requirement_id"],
+            "quote": record["quote"]}
+
+
+def _must_evidence(screenings: list) -> list:
+    sources = []
+    for screening in screenings:
+        musts = {r["id"] for r in screening["requirements"] if r["priority"] == "must"}
+        sources += [_source(r) for r in screening["records"]
+                    if r["requirement_id"] in musts and effective_status(r) == "supported" and r["quote"]]
+    return sources
+
+
+def _squash(text: str) -> str:
+    return " ".join(text.split())
 
 
 def ask_pool(question: str, screenings: list) -> dict:
-    sources = [
-        {"candidate_id": r["candidate_id"], "requirement_id": r["requirement_id"], "quote": r["quote"]}
-        for screening in screenings for r in screening["records"]
-        if effective_status(r) == "supported" and r["quote"]
-    ][:3]
-    answer = ("Placeholder answer. The sources below are supporting lines from saved screenings."
-              if sources else "The saved records cannot answer that.")
+    if not question.strip() or not screenings:
+        return {"answer": CANNOT_ANSWER, "sources": []}
+    screenings = sorted(screenings, key=lambda s: s["candidate_id"])
+    if checks.asks_for_ranking(question):
+        return {"answer": NO_RANKING, "sources": _must_evidence(screenings)}
+
+    # The model sees labels, never names or file names.
+    labeled = {f"Candidate-{n}": s for n, s in enumerate(screenings, 1)}
+    rows, known = [], {}
+    for label, screening in labeled.items():
+        for record in screening["records"]:
+            quote = checks.redact(record["quote"], screening["resume_text"]) if record["quote"] else ""
+            row = {"candidate_id": label, "requirement_id": record["requirement_id"],
+                   "requirement": _requirement_text(screening, record["requirement_id"]),
+                   "status": effective_status(record), "quote": quote}
+            if record["interview"]:
+                row["interview"] = record["interview"]["status"]
+            rows.append(row)
+            known[label, record["requirement_id"]] = (record, quote)
+
+    asked = checks.alias_names(question, {label: s["resume_text"] for label, s in labeled.items()})
+    user = _data(f"Records:\n{json.dumps(rows, ensure_ascii=False)}\n\nQuestion:\n{checks.mask(asked)}")
+    data, _, _ = _ask("ask_pool", f"{POOL_PROMPT}\n{SHARED_RULES}", user, _pool_ok, [])
+
+    answer = _text_raw(data["answer"])
+    if checks.has_verdict(answer):
+        return {"answer": NO_RANKING, "sources": _must_evidence(screenings)}
+
+    sources = []
+    for item in data["sources"]:
+        match = known.get((str(item["candidate_id"]), str(item["requirement_id"])))
+        if not match:
+            continue
+        record, sent = match
+        quoted = _squash(_text_raw(item.get("quote")))
+        if quoted and quoted not in _squash(sent) and quoted not in _squash(record["quote"]):
+            continue
+        if _source(record) not in sources:
+            sources.append(_source(record))
+    if data["sources"] and not sources:
+        return {"answer": CANNOT_ANSWER, "sources": []}
+
+    def real_id(match):
+        found = labeled.get(f"Candidate-{match.group(1)}")
+        return found["candidate_id"] if found else match.group(0)
+
+    answer = re.sub(r"\bCandidate[- ](\d+)\b", real_id, answer, flags=re.I)
     return {"answer": answer, "sources": sources}
 
 
