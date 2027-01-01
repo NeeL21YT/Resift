@@ -11,7 +11,7 @@ DEMO_MODE=1 streamlit run code/app.py
 The eight sample candidates are already loaded. To show the upload as well: **Load sample JD**,
 **Extract requirements**, **Load all 8 sample resumes**, **Screen 8 resumes**.
 
-If someone has already run the demo, restore the clean copies first: `git checkout code/cache`
+Demo mode never changes the saved candidates. Refresh the page to start over.
 
 ## 1. Date conflict
 

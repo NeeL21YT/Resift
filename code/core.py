@@ -254,7 +254,8 @@ def _profile(raw) -> dict:
         {"title": _text(job.get("title")), "company": _text(job.get("company")),
          "start": _text(job.get("start")), "end": _text(job.get("end")),
          "bullets": _texts(job.get("bullets"))}
-        for job in raw.get("experience") or [] if isinstance(job, dict)
+        for job in (raw["experience"] if isinstance(raw.get("experience"), list) else [])
+        if isinstance(job, dict)
     ]
     return {"skills": _texts(raw.get("skills")), "experience": experience,
             "projects": _texts(raw.get("projects")),
@@ -293,7 +294,8 @@ def screen(source_name: str, resume_text: str, requirements: list) -> dict:
     if not ids or len(set(ids)) != len(ids):
         raise ValueError("Requirements must be a non-empty list with unique IDs.")
 
-    original = resume_text.replace("\r\n", "\n")
+    # Files saved on Windows or old Macs carry a byte-order mark or other line endings.
+    original = resume_text.lstrip("\ufeff").replace("\r\n", "\n").replace("\r", "\n")
     candidate_id = Path(source_name).stem
     clean, removed = checks.strip_instructions(original)
     masked = mask(clean)
@@ -555,7 +557,9 @@ def _evaluation_ok(data) -> bool:
 
 
 def _cell(text: str) -> str:
-    return " ".join(text.split()).replace("|", "\\|").replace("<", "&lt;") or "-"
+    # The text comes from a resume or notes: it must not break the table or load a link or image.
+    return (" ".join(text.split()).replace("|", "\\|").replace("<", "&lt;")
+            .replace("![", "!\\[").replace("](", "]\\(")) or "-"
 
 
 def _title(screening: dict, blind: bool) -> str:
@@ -570,7 +574,7 @@ def _title(screening: dict, blind: bool) -> str:
 def _report(screening, assessed, not_assessed, ignored_notes, blind) -> str:
     """Built by code: candidate, requirement table, flags, not assessed, decision."""
     from_notes = {a["requirement_id"]: a["evidence_quote"] for a in assessed}
-    lines = [f"# Evaluation: {_title(screening, blind)}", "",
+    lines = [f"# Evaluation: {_cell(_title(screening, blind))}", "",
              "| Requirement | Resume evidence | Interview evidence | Human override |",
              "|---|---|---|---|"]
     for record in screening["records"]:
@@ -744,12 +748,25 @@ def override(screening: dict, requirement_id: str, status: str, note: str) -> di
 
 
 def save_screening(screening: dict) -> None:
+    """Demo mode saves nothing: one visitor's changes must not reach the next one."""
+    if demo_mode():
+        return
     SCREENINGS_DIR.mkdir(parents=True, exist_ok=True)
     # Keep only the file name part, so an id can never write outside the folder.
     path = SCREENINGS_DIR / (Path(screening["candidate_id"]).name + ".json")
-    path.write_text(json.dumps(screening, indent=2, ensure_ascii=False), encoding="utf-8")
+    part = path.with_suffix(f".{threading.get_ident()}.part")  # never leave half a file
+    part.write_text(json.dumps(screening, indent=2, ensure_ascii=False), encoding="utf-8")
+    part.replace(path)
 
 
 def load_screenings() -> list:
-    return [json.loads(path.read_text(encoding="utf-8"))
-            for path in sorted(SCREENINGS_DIR.glob("*.json"))]
+    found = []
+    for path in sorted(SCREENINGS_DIR.glob("*.json")):
+        try:  # one damaged file must not hide every other candidate
+            screening = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(screening, dict) and {"candidate_id", "resume_text", "records",
+                                            "requirements"} <= screening.keys():
+            found.append(screening)
+    return found

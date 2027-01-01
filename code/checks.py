@@ -14,8 +14,9 @@ NEUTRAL = {"he": "they", "she": "they", "him": "them", "his": "their", "her": "t
            "hers": "theirs", "himself": "themselves", "herself": "themselves",
            "male": "[gender]", "female": "[gender]"}
 GENDERED = re.compile(r"\b(" + "|".join(NEUTRAL) + r")\b", re.I)
-EDUCATION = re.compile(r"^\s*(?:education|academics)\b(?P<rest>.*)$", re.I)
-HEADING = re.compile(r"^\s*(?:summary|profile|experience|work experience|employment|skills|"
+_MARKS = r"^\s*(?:[#>*_]+\s*)?"  # headings are sometimes written with markdown marks
+EDUCATION = re.compile(_MARKS + r"(?:education|academics)\b(?P<rest>.*)$", re.I)
+HEADING = re.compile(_MARKS + r"(?:summary|profile|experience|work experience|employment|skills|"
                      r"projects|certifications?|achievements|awards)\b", re.I)
 NOT_NAME_WORDS = {
     "resume", "cv", "curriculum", "vitae", "summary", "profile", "skills", "experience",
@@ -33,7 +34,8 @@ def find_name(text: str):
     Deliberately strict, so that a single quoted line is not mistaken for a name.
     """
     for line in text.split("\n"):
-        line = line.strip()
+        # A byte-order mark or markdown around the name must not hide it from blind mode.
+        line = re.sub(r"^[#>\s]+", "", line.replace("\ufeff", "").replace("**", "").replace("__", "")).strip()
         if not line or re.fullmatch(r"\W*(?:resume|curriculum vitae|cv)\W*", line, re.I):
             continue
         has_email = bool(EMAIL.search(line))
@@ -56,7 +58,7 @@ def _education(lines: list) -> dict:
     for number, line in enumerate(lines):
         match = EDUCATION.match(line)
         if match:
-            rest = match.group("rest").strip(" :|–—-")
+            rest = match.group("rest").strip(" :|–—-*_")
             in_section = not rest or bool(re.fullmatch(r"(?:and|&)\s+\w+", rest, re.I))
             started = False
             found[number] = "" if in_section else rest
@@ -89,7 +91,7 @@ def mask(text: str) -> str:
 
     College names written outside an education line or section are not detected.
     """
-    lines = text.replace("\r\n", "\n").split("\n")
+    lines = text.replace("\ufeff", "").replace("\r\n", "\n").split("\n")
     education = _education(lines)
     name = find_name("\n".join(lines))
     name_patterns = []
@@ -98,9 +100,12 @@ def mask(text: str) -> str:
         name_patterns.append(re.compile(r"(?<!\w)" + re.escape(name[0]) + r"(?!\w)", re.I))
         name_patterns.append(re.compile(r"\b" + re.escape(bare) + r"\b", re.I))
         # Single name parts, except ones that would also wipe out dates such as "May 2021".
-        name_patterns += [re.compile(r"\b" + re.escape(part) + r"\b")
+        # "PRIYA" in the heading is also "Priya" further down.
+        name_patterns += [re.compile(r"\b" + re.escape(form) + r"\b")
                           for part in bare.split()
-                          if len(part) >= 3 and part.lower() not in MONTH_WORDS]
+                          if len(part) >= 3 and part.lower() not in MONTH_WORDS
+                          for form in dict.fromkeys([part, part.upper()]
+                                                    + ([part.title()] if part.isupper() else []))]
 
     masked = []
     for number, line in enumerate(lines):
@@ -234,9 +239,9 @@ def locate_quote(quote: str, masked: str, original: str):
 
 # ----------------------------------------------------------------------- years
 
-MONTH = r"(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?"
+MONTH = r"(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[.,]?"
 DATE_RANGE = re.compile(
-    rf"\b{MONTH}\s+(\d{{4}})\s*(?:-|–|—|\bto\b)\s*(?:{MONTH}\s+(\d{{4}})|(present|current|now)\b)",
+    rf"\b{MONTH}\s+(\d{{4}})\s*(?:-|–|—|\bto\b)\s*(?:{MONTH}\s+(\d{{4}})|(present|current|now|ongoing|till\s+date|till\s+now|to\s+date|date)\b)",
     re.I)
 MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split()
 

@@ -95,7 +95,9 @@ def main():
     if build:
         # Save clean copies made from the cache alone, so no failed-call messages are stored.
         core.set_demo_mode(True)
-        for screening in screen_all():
+        clean = screen_all()
+        core.set_demo_mode(False)  # demo mode itself never saves
+        for screening in clean:
             core.save_screening(screening)
         print("Saved the screenings to", core.SCREENINGS_DIR)
 

@@ -18,3 +18,12 @@ Screenings saved before this fix keep the old text until the resumes are screene
 - Error messages saved with a screening could name the provider account. The ID is now hidden.
 - Demo mode was one setting for the whole server, so one visitor switching to live mode switched
   everyone. Each visitor's thread now has its own.
+
+## Crash and wrong-result fixes (Stage 10)
+
+- Blind mode missed the name after a Windows byte-order mark, in capitals or inside markdown.
+- "Till date", "to date", "Ongoing" and "Jan, 2020" were not read as dates.
+- Demo mode saved overrides and interviews, so one visitor changed what the next one saw and
+  their questions then missed the cache. Demo mode now saves nothing.
+- One damaged saved file hid every candidate. It is now skipped.
+- Resume text could put a remote image or link into the report.

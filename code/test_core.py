@@ -112,6 +112,27 @@ class BlindMode(unittest.TestCase):
         self.assertIn("May 2021", core.mask("May Fernandes\nAnalyst, May 2021 - Present"))
 
 
+class MessyFiles(unittest.TestCase):
+    body = "Priya Nair - priya@example.com\n\nSummary: Analyst.\nPriya led a team."
+
+    def test_blind_mode_finds_the_name_however_it_is_written(self):
+        for label, text in (("byte-order mark", "\ufeff" + self.body),
+                            ("capitals", self.body.replace("Priya Nair -", "PRIYA NAIR -")),
+                            ("heading", "# " + self.body),
+                            ("bold", self.body.replace("Priya Nair", "**Priya Nair**"))):
+            masked = core.mask(text)
+            self.assertNotIn("priya", masked.lower(), label)
+            self.assertNotIn("nair", masked.lower(), label)
+        self.assertNotIn("Hillside", core.mask("Asha Iyer\n\n## Education\nB.A., Hillside Institute"))
+
+    def test_common_ways_of_writing_dates(self):
+        for dates in ("Jan 2020 - Till date", "Jan, 2020 - Present", "Jan 2020 to date",
+                      "Jan 2020 - Ongoing"):
+            result = checks.check_years(req("R1", "At least 3 years as a product manager.", min_years=3),
+                                        f"Product Manager, Acme, {dates}", TODAY)
+            self.assertEqual(result["status"], "supported", dates)
+
+
 class Years(unittest.TestCase):
     rule = req("R1", "At least 3 years as a product manager.", min_years=3)
 
@@ -276,6 +297,31 @@ class DemoCache(unittest.TestCase):
         script = (Path(__file__).parent / "demo-script.md").read_text(encoding="utf-8")
         for line in demo_path.ANSWERS + demo_path.NOTES.split("\n") + demo_path.QUESTIONS:
             self.assertIn(line, script)
+
+
+class Saved(Base):
+    def test_demo_mode_saves_nothing_and_a_damaged_file_is_skipped(self):
+        self.model_says(GOOD)
+        screening = core.screen("a.txt", "\ufeff" + sample("resume-01.txt").replace("\n", "\r"),
+                                REQUIREMENTS)
+        self.assertEqual(screening["resume_text"], sample("resume-01.txt"))
+        core.set_demo_mode(True)
+        core.save_screening(screening)
+        self.assertEqual(core.load_screenings(), [])
+        core.set_demo_mode(False)
+        core.save_screening(screening)
+        (core.SCREENINGS_DIR / "broken.json").write_text("{", encoding="utf-8")
+        (core.SCREENINGS_DIR / "other.json").write_text("[]", encoding="utf-8")
+        self.assertEqual(core.load_screenings(), [screening])
+
+    def test_report_cannot_be_made_to_load_images_or_links(self):
+        resume = "Asha Iyer\nShipped ![x](http://evil.example/p.png) and [here](http://evil.example)."
+        line = resume.split("\n")[1]
+        self.model_says(answer([("R2", "supported", line)]))
+        screening = core.screen("a.txt", resume, [req("R2", "Has shipped AI.")])
+        report = core.evaluate(screening, "")["report_markdown"]
+        self.assertNotIn("![", report)
+        self.assertNotIn("](", report)
 
 
 def plan(*ids):
