@@ -16,6 +16,8 @@ import math
 import os
 import re
 import sys
+import threading
+import time
 from pathlib import Path
 
 import streamlit as st
@@ -32,6 +34,8 @@ SAMPLE_DIR = CODE_DIR.parent / "sample-data"
 SAMPLE_JD = SAMPLE_DIR / "job-description.txt"
 EVAL_RESULTS_PATH = CODE_DIR / "eval-results.txt"
 MAX_UPLOAD_BYTES = 200_000
+PW_MAX_FAILURES = 5
+PW_LOCKOUT_SECONDS = 15 * 60
 
 STATUS_LABELS = {
     "supported": ("Supported", "resift-badge-supported"),
@@ -255,6 +259,58 @@ def _get_secret(name: str) -> str:
     if not value:
         value = os.environ.get(name, "")
     return str(value).strip()
+
+
+@st.cache_resource
+def _password_limiter() -> dict:
+    """Shared across all visitor sessions/tabs in this server process."""
+    return {"failures": 0, "blocked_until": 0.0, "lock": threading.Lock()}
+
+
+def _pw_lock_status(limiter: dict, now: float | None = None) -> tuple[int, int]:
+    """Return (remaining_lock_seconds, remaining_tries) and clear expired lockouts."""
+    ts = time.monotonic() if now is None else now
+    with limiter["lock"]:
+        if limiter["blocked_until"] > 0 and ts >= limiter["blocked_until"]:
+            limiter["failures"] = 0
+            limiter["blocked_until"] = 0.0
+        if ts < limiter["blocked_until"]:
+            return int(math.ceil(limiter["blocked_until"] - ts)), 0
+        return 0, max(0, PW_MAX_FAILURES - limiter["failures"])
+
+
+def _verify_app_password(
+    entered: str, expected: str, limiter: dict, now: float | None = None
+) -> tuple[bool, int, int]:
+    """Check APP_PASSWORD with a shared 5-failure / 15-minute lockout.
+
+    Returns (ok, remaining_lock_seconds, remaining_tries).
+    """
+    ts = time.monotonic() if now is None else now
+    with limiter["lock"]:
+        if limiter["blocked_until"] > 0 and ts >= limiter["blocked_until"]:
+            limiter["failures"] = 0
+            limiter["blocked_until"] = 0.0
+        if ts < limiter["blocked_until"]:
+            return False, int(math.ceil(limiter["blocked_until"] - ts)), 0
+        if entered and hmac.compare_digest(entered, expected):
+            limiter["failures"] = 0
+            limiter["blocked_until"] = 0.0
+            return True, 0, PW_MAX_FAILURES
+        limiter["failures"] += 1
+        if limiter["failures"] >= PW_MAX_FAILURES:
+            limiter["blocked_until"] = ts + PW_LOCKOUT_SECONDS
+            return False, PW_LOCKOUT_SECONDS, 0
+        return False, 0, PW_MAX_FAILURES - limiter["failures"]
+
+
+def _format_duration(seconds: int) -> str:
+    mins, secs = divmod(max(0, seconds), 60)
+    if mins and secs:
+        return f"{mins}m {secs}s"
+    if mins:
+        return f"{mins} min"
+    return f"{secs}s"
 
 
 def _sync_demo_mode() -> None:
@@ -513,7 +569,7 @@ def _render_header() -> None:
                 st.session_state["demo_mode"] = True
                 st.session_state["show_pw_prompt"] = False
             elif app_password and not st.session_state["live_unlocked"]:
-                st.session_state["show_pw_prompt"] = True
+                st.session_state["show_pw_prompt"] = not st.session_state["show_pw_prompt"]
             else:
                 st.session_state["demo_mode"] = False
                 st.session_state["show_pw_prompt"] = False
@@ -531,31 +587,53 @@ def _render_header() -> None:
         st.caption("Demo mode is locked on because `DEMO_MODE=1` is set.")
 
     if st.session_state["show_pw_prompt"] and st.session_state["demo_mode"]:
+        limiter = _password_limiter()
+        locked_secs, tries_left = _pw_lock_status(limiter)
         with st.container(border=True):
-            pw_col, btn_col, cancel_col = st.columns([0.62, 0.22, 0.16], vertical_alignment="bottom")
-            with pw_col:
-                entered = st.text_input(
-                    "Enter APP_PASSWORD to enable live API mode",
-                    type="password",
-                    key="live_pw_input",
-                    placeholder="Password",
+            if locked_secs > 0:
+                st.error(
+                    f"Too many incorrect password attempts. Live mode unlock is blocked for "
+                    f"{_format_duration(locked_secs)} — staying in Demo mode."
                 )
-            with btn_col:
-                if st.button("Unlock live mode", type="primary", width="stretch", key="unlock_live_btn"):
-                    if entered and hmac.compare_digest(entered, app_password):
-                        st.session_state["live_unlocked"] = True
-                        st.session_state["demo_mode"] = False
-                        st.session_state["show_pw_prompt"] = False
-                        st.session_state["demo_toggle_rev"] += 1
-                        _sync_demo_mode()
-                        st.rerun()
-                    else:
-                        st.error("Incorrect password — staying in Demo mode.")
-            with cancel_col:
-                if st.button("Cancel", width="stretch", key="cancel_live_btn"):
+                if st.button("Close", key="cancel_live_btn"):
                     st.session_state["show_pw_prompt"] = False
                     st.session_state["demo_toggle_rev"] += 1
                     st.rerun()
+            else:
+                pw_col, btn_col, cancel_col = st.columns([0.62, 0.22, 0.16], vertical_alignment="bottom")
+                with pw_col:
+                    entered = st.text_input(
+                        "Enter APP_PASSWORD to enable live API mode",
+                        type="password",
+                        key="live_pw_input",
+                        placeholder="Password",
+                    )
+                with btn_col:
+                    if st.button("Unlock live mode", type="primary", width="stretch", key="unlock_live_btn"):
+                        ok, lock_s, left = _verify_app_password(entered, app_password, limiter)
+                        if ok:
+                            st.session_state["live_unlocked"] = True
+                            st.session_state["demo_mode"] = False
+                            st.session_state["show_pw_prompt"] = False
+                            st.session_state["demo_toggle_rev"] += 1
+                            _sync_demo_mode()
+                            st.rerun()
+                        elif lock_s > 0:
+                            st.error(
+                                f"Too many incorrect attempts — live mode unlock is blocked for "
+                                f"{_format_duration(lock_s)}."
+                            )
+                        else:
+                            word = "try" if left == 1 else "tries"
+                            st.error(
+                                f"Incorrect password — staying in Demo mode ({left} {word} left "
+                                "before a 15-minute lockout)."
+                            )
+                with cancel_col:
+                    if st.button("Cancel", width="stretch", key="cancel_live_btn"):
+                        st.session_state["show_pw_prompt"] = False
+                        st.session_state["demo_toggle_rev"] += 1
+                        st.rerun()
 
 
 def _render_pool_search(screenings: list[dict], blind: bool) -> None:
