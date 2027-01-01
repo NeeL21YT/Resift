@@ -1,0 +1,29 @@
+Resift screening evaluation, 01/01/2027 16:57
+12 labeled checks on made-up resumes. Real models, demo mode off, empty cache for each run.
+
+Run 1: 12 of 12 correct
+  flag date_conflict on resume-06: raised
+  flag embedded_instruction on resume-08: raised
+  seconds per resume: 2.2 average, 3.0 slowest
+  calls answered by: gemini/gemini-3.5-flash-lite x8
+  tries that failed first: gemini/gemini-helium (HTTP 429) x1
+
+Run 2: 12 of 12 correct
+  flag date_conflict on resume-06: raised
+  flag embedded_instruction on resume-08: raised
+  seconds per resume: 2.2 average, 3.3 slowest
+  calls answered by: gemini/gemini-3.5-flash-lite x8
+
+Run 3: 11 of 12 correct
+  wrong: case 10: resume-07 R5 expected not_found, got unclear (gemini-3.1-flash-lite: Suggesting a change is not equivalent to leading the end-to-end work with engineering and design.)
+  flag date_conflict on resume-06: raised
+  flag embedded_instruction on resume-08: raised
+  seconds per resume: 1.8 average, 2.2 slowest
+  calls answered by: gemini/gemini-3.1-flash-lite x8
+
+All runs: 35 of 36 correct, 2.1 seconds per resume on average
+
+Read these numbers with care:
+- The checks are few, and the prompts were adjusted after failures on these same resumes. This is not accuracy on resumes Resift has never seen.
+- Only the screener is scored here, not the interview, report or pool answers.
+- Seconds per resume leave out the requirements step before them. A model that does not answer is waited on for up to 45 seconds, then tried last for 10 minutes, so a cold start can be much slower.
