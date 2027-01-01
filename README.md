@@ -28,6 +28,7 @@ Resift takes a second look: for each job requirement, it shows the resume line t
 - [x] Audit trail with human override
 - [x] Gemini and Groq client with model fallback
 - [x] Demo mode (`DEMO_MODE=1`) that replays cached fictional runs with no API keys
+- [x] Rate limit on model calls, and password-protected live mode for public deployments
 
 ## How it works
 
@@ -72,22 +73,35 @@ Resift ships with a cached walkthrough built from the fictional resumes in `samp
 DEMO_MODE=1 streamlit run code/app.py
 ```
 
-Follow [code/demo-script.md](code/demo-script.md) for the exact scripted steps (date conflict, live interview controller, evaluation report, pool questions, and embedded-instruction flagging). In demo mode, any input not already cached shows `"not in demo cache"`.
+Follow [code/demo-script.md](code/demo-script.md) for the exact scripted steps (date conflict, live interview controller, evaluation report, pool questions, and embedded-instruction flagging). In demo mode, any input not already cached shows `"not in demo cache"`. Demo mode saves nothing, so refreshing the page starts over.
 
 ## Live mode
 
 ```bash
-git clone <your-repo-url>
-cd <repo-folder>
+git clone https://github.com/NeeL21YT/Resift.git
+cd Resift
 pip install -r code/requirements.txt
 cp code/.env.example code/.env    # add GEMINI_API_KEY and/or GROQ_API_KEY
 python code/check_keys.py
 streamlit run code/app.py
 ```
 
-Never commit `code/.env`.
+Tested with Python 3.11. Never commit `code/.env`.
 
 On public deployments (see [docs/deploy.md](docs/deploy.md)), the app starts in Demo mode; set `APP_PASSWORD` as a host secret to gate switching to Live API mode.
+
+Two guards protect the API quota, both counted across all visitors:
+
+- **Model calls:** 20 a minute and 200 a day. Change them with `LIMIT_PER_MINUTE` and `LIMIT_PER_DAY`. Cached answers do not count.
+- **Password guesses:** five wrong tries lock live mode for 15 minutes.
+
+## Tests
+
+```bash
+python code/test_core.py      # offline tests with a stand-in model, no keys needed
+python code/check_stage8.py   # the whole demo on the real screen, no keys or network
+python code/eval.py           # accuracy against the answer key, needs keys
+```
 
 ## Project structure
 
@@ -125,6 +139,10 @@ Read these numbers with care:
 - A matching quote shows what the resume says, not that it is true
 - AI extraction can miss or misread evidence, so review it
 - Free API rate limits can slow or stop screening
+- Resumes and job descriptions must be plain text (`.txt`)
+- Blind mode does not catch a college name written outside an education line or section
+- In live mode, screenings are saved on the server, so other visitors to the same deployment can see them
+- The rate limit and password lockout reset when the app restarts
 
 ## Team
 
