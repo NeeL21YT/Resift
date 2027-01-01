@@ -219,6 +219,13 @@ def _init_state() -> None:
         _reload_saved_screenings()
 
 
+def _clear_evaluations(cid: str) -> None:
+    """Drop cached evaluation reports for one candidate so stale reports never show."""
+    evals = st.session_state["evaluations"]
+    for key in [k for k in evals if k[0] == cid]:
+        del evals[key]
+
+
 def _reload_saved_screenings() -> None:
     try:
         saved = core.load_screenings()
@@ -226,6 +233,7 @@ def _reload_saved_screenings() -> None:
         saved = []
     if saved:
         st.session_state["screenings"] = saved
+        st.session_state["evaluations"] = {}
         if not st.session_state["requirements"]:
             first_reqs = next((s.get("requirements") for s in saved if s.get("requirements")), None)
             if first_reqs:
@@ -241,6 +249,7 @@ def _upsert_screening(screening: dict) -> None:
     items = [s for s in st.session_state["screenings"] if s["candidate_id"] != screening["candidate_id"]]
     items.append(screening)
     st.session_state["screenings"] = items
+    _clear_evaluations(screening["candidate_id"])
 
 
 def _current_screening() -> dict | None:
@@ -973,7 +982,9 @@ def _render_report_tab(screening: dict, blind: bool) -> None:
         placeholder="Paste interview notes here. Only verbatim quotes from these notes are mapped.",
         key=notes_key,
     )
-    st.session_state["notes_by_cand"][cid] = notes
+    if notes != default_notes:
+        st.session_state["notes_by_cand"][cid] = notes
+        _clear_evaluations(cid)
 
     eval_key = (cid, blind)
     if st.button("Generate evaluation", type="primary", key=f"eval_btn_{cid}", width="stretch"):
