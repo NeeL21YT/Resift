@@ -1,0 +1,12 @@
+{
+  "data": {
+    "action": "covered",
+    "requirement_id": "N1",
+    "question": "Could you share an example of your experience working with B2B SaaS products?",
+    "reason": "The candidate provided a specific, concrete example of using SQL to analyze product data with a measurable outcome.",
+    "answer_quote": "I wrote the SQL myself: a weekly retention query by signup group. It showed a week-two drop on hard quizzes, so we added hints and week-two retention rose from 31% to 38%.",
+    "resume_quote": ""
+  },
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite"
+}

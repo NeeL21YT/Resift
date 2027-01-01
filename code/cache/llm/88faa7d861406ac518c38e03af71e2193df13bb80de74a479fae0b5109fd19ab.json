@@ -1,0 +1,78 @@
+{
+  "data": {
+    "questions": [
+      {
+        "requirement_id": "R2",
+        "question": "Can you walk me through a specific example of an AI or LLM feature you shipped to real users while at Brightpath Apps, detailing the steps you took and the outcome?",
+        "why": "It assesses the candidate's hands-on experience in bringing an AI or LLM product to market and measuring its success with real users.",
+        "good_answer_includes": [
+          "A clear description of the AI/LLM feature",
+          "Specific actions taken by the candidate during development and launch",
+          "Measurable results or user impact"
+        ]
+      },
+      {
+        "requirement_id": "R3",
+        "question": "Could you share a specific instance from your time at Brightpath Apps where you used SQL to analyze product data, including what you investigated and the decision that resulted from your findings?",
+        "why": "It verifies the candidate's practical SQL proficiency and ability to translate raw data into actionable product insights.",
+        "good_answer_includes": [
+          "The specific product question being investigated",
+          "The role SQL played in querying and analyzing the data",
+          "The resulting decision or product change"
+        ]
+      },
+      {
+        "requirement_id": "R4",
+        "question": "Describe a specific A/B test or controlled experiment you designed and ran at Brightpath Apps, walking through your hypothesis, your actions, and the final result.",
+        "why": "It evaluates the candidate's methodology in setting up experiments and using statistical results to guide product direction.",
+        "good_answer_includes": [
+          "The hypothesis and metrics being tracked",
+          "How the experiment was structured and executed",
+          "The outcome and how it influenced the product roadmap"
+        ]
+      },
+      {
+        "requirement_id": "R5",
+        "question": "Can you provide a specific example of how you led collaborative work with engineering and design teams at Brightpath Apps, detailing your approach and the resulting project outcome?",
+        "why": "It clarifies how the candidate partners directly with technical and creative peers to deliver product initiatives.",
+        "good_answer_includes": [
+          "How alignment was built between engineering and design",
+          "Specific actions taken by the candidate to keep the project on track",
+          "The final delivered output and its value"
+        ]
+      },
+      {
+        "requirement_id": "R6",
+        "question": "Walk me through a specific user research initiative, such as conducting user interviews, that you carried out at Brightpath Apps, including how you gathered insights and how they shaped the product.",
+        "why": "It checks the candidate's direct engagement with users to uncover needs and validate product assumptions.",
+        "good_answer_includes": [
+          "The goals and format of the user research or interviews",
+          "Key insights uncovered from the users",
+          "How those findings directly impacted product decisions"
+        ]
+      },
+      {
+        "requirement_id": "N1",
+        "question": "Can you describe your experience working within a B2B SaaS environment, highlighting a specific project or product you managed in that context and the outcome?",
+        "why": "It explores whether the candidate has relevant business model experience in B2B SaaS.",
+        "good_answer_includes": [
+          "The specific B2B SaaS product or feature worked on",
+          "Key stakeholders or customer types involved",
+          "The business impact or result achieved"
+        ]
+      },
+      {
+        "requirement_id": "N2",
+        "question": "Could you share a specific example of how you built tests or evaluations (evals) to measure AI output quality at Brightpath Apps, detailing the process and the result?",
+        "why": "It assesses the candidate's technical capability in establishing quality benchmarks for AI outputs.",
+        "good_answer_includes": [
+          "The criteria used to evaluate AI output quality",
+          "The method or framework built for the tests",
+          "How the evaluation results improved the AI feature"
+        ]
+      }
+    ]
+  },
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite"
+}

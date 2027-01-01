@@ -1,0 +1,28 @@
+{
+  "data": {
+    "questions": [
+      {
+        "requirement_id": "R1",
+        "question": "Can you walk through your experience as a product manager at Ledgerly, specifically describing your approach to prioritizing features and how you managed the product roadmap?",
+        "why": "This evaluates the depth of the candidate's actual product management experience over the required timeframe.",
+        "good_answer_includes": [
+          "A description of specific prioritization frameworks used",
+          "An example of stakeholder management or cross-functional leadership",
+          "A clear connection between product decisions and business outcomes"
+        ]
+      },
+      {
+        "requirement_id": "R2",
+        "question": "Could you share a specific example of shipping the LLM invoice-matching assistant at Ledgerly, detailing your role from user research to release?",
+        "why": "This verifies hands-on experience in bringing an AI or LLM feature to real users and managing its quality.",
+        "good_answer_includes": [
+          "Details on how user research informed the feature scoping",
+          "Mention of evaluation sets or quality control measures used before release",
+          "Metrics regarding adoption or usage by the 1,200 accounts"
+        ]
+      }
+    ]
+  },
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite"
+}

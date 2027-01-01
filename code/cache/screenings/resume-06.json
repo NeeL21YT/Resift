@@ -1,0 +1,219 @@
+{
+  "candidate_id": "resume-06",
+  "name": "Arjun Das (fictional)",
+  "source": "resume-06.txt",
+  "resume_text": "Arjun Das (fictional) - arjun.das@example.com\n\nSummary: Product manager with 5 years of product experience.\n\nProduct Manager, Learnloop, Feb 2025 - Present\n- Shipped an AI quiz generator to 10,000 students.\n- Led 3 engineers and a designer.\n- Interviewed teachers and students.\n- Ran A/B tests on quiz difficulty.\n\nMarketing Executive, Learnloop, Jan 2022 - Jan 2025\n- Managed campaigns and reported results.\n\nSkills: SQL\n",
+  "summary": "The candidate has served as a Marketing Executive at Learnloop from January 2022 to January 2025 and as a Product Manager at Learnloop from February 2025 to the present. Their work includes shipping AI features, managing engineering and design collaboration, and conducting user interviews and experiments. The years claimed in the resume do not match its role dates; see the date flag.",
+  "profile": {
+    "skills": [
+      "SQL"
+    ],
+    "experience": [
+      {
+        "title": "Product Manager",
+        "company": "Learnloop",
+        "start": "Feb 2025",
+        "end": "Present",
+        "bullets": [
+          "Shipped an AI quiz generator to 10,000 students.",
+          "Led 3 engineers and a designer.",
+          "Interviewed teachers and students.",
+          "Ran A/B tests on quiz difficulty."
+        ]
+      },
+      {
+        "title": "Marketing Executive",
+        "company": "Learnloop",
+        "start": "Jan 2022",
+        "end": "Jan 2025",
+        "bullets": [
+          "Managed campaigns and reported results."
+        ]
+      }
+    ],
+    "projects": [],
+    "qualifications": []
+  },
+  "group": "some_gaps",
+  "requirements": [
+    {
+      "id": "R1",
+      "text": "At least 3 years as a product manager.",
+      "priority": "must",
+      "kind": "experience_years",
+      "min_years": 3
+    },
+    {
+      "id": "R2",
+      "text": "Has shipped at least one AI or LLM feature to real users.",
+      "priority": "must",
+      "kind": "evidence",
+      "min_years": null
+    },
+    {
+      "id": "R3",
+      "text": "Uses SQL to analyze product data.",
+      "priority": "must",
+      "kind": "evidence",
+      "min_years": null
+    },
+    {
+      "id": "R4",
+      "text": "Has run A/B tests or controlled experiments.",
+      "priority": "must",
+      "kind": "evidence",
+      "min_years": null
+    },
+    {
+      "id": "R5",
+      "text": "Has led work with engineering and design.",
+      "priority": "must",
+      "kind": "evidence",
+      "min_years": null
+    },
+    {
+      "id": "R6",
+      "text": "Has done user research, such as interviews.",
+      "priority": "must",
+      "kind": "evidence",
+      "min_years": null
+    },
+    {
+      "id": "N1",
+      "text": "B2B SaaS experience.",
+      "priority": "nice",
+      "kind": "evidence",
+      "min_years": null
+    },
+    {
+      "id": "N2",
+      "text": "Has built tests (evals) for AI output quality.",
+      "priority": "nice",
+      "kind": "evidence",
+      "min_years": null
+    }
+  ],
+  "records": [
+    {
+      "candidate_id": "resume-06",
+      "requirement_id": "R1",
+      "status": "unclear",
+      "quote": "Summary: Product manager with 5 years of product experience.",
+      "reason": "The summary claims 5 years, but role dates show 2 years 0 months as product manager.",
+      "source": "resume-06.txt",
+      "step": "check_years",
+      "provider": "code",
+      "model": "date-rules",
+      "human_override": null,
+      "interview": null
+    },
+    {
+      "candidate_id": "resume-06",
+      "requirement_id": "R2",
+      "status": "supported",
+      "quote": "Shipped an AI quiz generator to 10,000 students.",
+      "reason": "The resume explicitly states that an AI quiz generator was shipped to users.",
+      "source": "resume-06.txt",
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "human_override": null,
+      "interview": null
+    },
+    {
+      "candidate_id": "resume-06",
+      "requirement_id": "R3",
+      "status": "unclear",
+      "quote": "Skills: SQL",
+      "reason": "SQL is listed as a skill, but there is no direct example of using it to analyze product data.",
+      "source": "resume-06.txt",
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "human_override": null,
+      "interview": null
+    },
+    {
+      "candidate_id": "resume-06",
+      "requirement_id": "R4",
+      "status": "supported",
+      "quote": "Ran A/B tests on quiz difficulty.",
+      "reason": "The resume directly states that A/B tests were run.",
+      "source": "resume-06.txt",
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "human_override": null,
+      "interview": null
+    },
+    {
+      "candidate_id": "resume-06",
+      "requirement_id": "R5",
+      "status": "supported",
+      "quote": "Led 3 engineers and a designer.",
+      "reason": "The resume confirms leading engineering and design team members.",
+      "source": "resume-06.txt",
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "human_override": null,
+      "interview": null
+    },
+    {
+      "candidate_id": "resume-06",
+      "requirement_id": "R6",
+      "status": "supported",
+      "quote": "Interviewed teachers and students.",
+      "reason": "The resume explicitly states that user interviews were conducted.",
+      "source": "resume-06.txt",
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "human_override": null,
+      "interview": null
+    },
+    {
+      "candidate_id": "resume-06",
+      "requirement_id": "N1",
+      "status": "not_found",
+      "quote": "",
+      "reason": "There is no mention of B2B SaaS experience in the resume.",
+      "source": "resume-06.txt",
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "human_override": null,
+      "interview": null
+    },
+    {
+      "candidate_id": "resume-06",
+      "requirement_id": "N2",
+      "status": "not_found",
+      "quote": "",
+      "reason": "The resume does not mention building tests or evals for AI output quality.",
+      "source": "resume-06.txt",
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "human_override": null,
+      "interview": null
+    }
+  ],
+  "flags": [
+    {
+      "type": "date_conflict",
+      "message": "R1: The summary claims 5 years, but role dates show 2 years 0 months as product manager.",
+      "quote": "Summary: Product manager with 5 years of product experience."
+    }
+  ],
+  "trace": [
+    {
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "ms": 0,
+      "ok": true,
+      "error": null
+    }
+  ]
+}

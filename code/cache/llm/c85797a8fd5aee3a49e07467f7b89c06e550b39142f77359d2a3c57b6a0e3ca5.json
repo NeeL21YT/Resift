@@ -1,0 +1,68 @@
+{
+  "data": {
+    "questions": [
+      {
+        "requirement_id": "R1",
+        "question": "Looking at your time at StreamBox, can you walk me through the specific product management responsibilities you have taken on, even if they fall outside of your official job title, and how you have managed the end-to-end product lifecycle?",
+        "why": "The resume lists the candidate as a Senior Data Analyst; I need to clarify if they have performed actual product management duties that would equate to the required experience.",
+        "good_answer_includes": [
+          "Specific examples of roadmap planning or feature prioritization.",
+          "Demonstration of ownership over a product feature from ideation to launch.",
+          "Evidence of stakeholder management typically expected in PM roles."
+        ]
+      },
+      {
+        "requirement_id": "R2",
+        "question": "Could you provide an example of a time you contributed to the development or deployment of an AI or LLM-based feature, specifically detailing your involvement in the implementation process and the final outcome for users?",
+        "why": "The resume does not mention AI or LLM work, and I need to verify if the candidate has hands-on experience in this domain.",
+        "good_answer_includes": [
+          "Description of the specific AI/LLM model or technology used.",
+          "Clear explanation of their personal contribution to the technical or functional delivery.",
+          "Metrics or qualitative results showing how the feature impacted the end user."
+        ]
+      },
+      {
+        "requirement_id": "R5",
+        "question": "Tell me about a time you collaborated directly with engineering and design teams to build a feature. What was your role in bridging those two functions, and what was the result?",
+        "why": "There is no mention of leading cross-functional work; I need to determine if the candidate can influence and coordinate technical and creative resources.",
+        "good_answer_includes": [
+          "Description of how they communicated requirements to engineers and designers.",
+          "An example of resolving a conflict or trade-off between technical feasibility and design requirements.",
+          "A clear description of the final product launch result."
+        ]
+      },
+      {
+        "requirement_id": "R6",
+        "question": "Regarding user research, you mentioned joining interviews conducted by the research team. Can you tell me about a time when you personally facilitated a user interview or research session, and how you used those specific insights to drive a product decision?",
+        "why": "The resume indicates the candidate only observed research; I need to see if they are capable of conducting research independently.",
+        "good_answer_includes": [
+          "A description of the interview script or methodology they designed.",
+          "How they synthesized raw interview data into actionable product requirements.",
+          "The specific impact the research findings had on a product feature or roadmap."
+        ]
+      },
+      {
+        "requirement_id": "N1",
+        "question": "What is your experience working within the B2B SaaS business model, and how have you approached user acquisition or retention in that context?",
+        "why": "B2B SaaS experience is missing from the resume; I want to see if the candidate understands this specific environment.",
+        "good_answer_includes": [
+          "Understanding of the differences between B2C and B2B sales/usage cycles.",
+          "Experience dealing with enterprise or business user needs.",
+          "Familiarity with SaaS-specific KPIs like churn, CAC, or LTV."
+        ]
+      },
+      {
+        "requirement_id": "N2",
+        "question": "Have you ever designed a testing framework or evaluation process to measure the quality of model outputs? Please describe the criteria you set and how you iterated based on those results.",
+        "why": "No mention of AI evaluation or testing is present; I need to assess their technical rigor regarding AI product quality.",
+        "good_answer_includes": [
+          "Explanation of how they defined 'success' or 'quality' for the AI output.",
+          "Description of the testing methodology used (e.g., human-in-the-loop, automated evals, or benchmarks).",
+          "A clear example of how the testing data led to a specific change in the model or product prompt."
+        ]
+      }
+    ]
+  },
+  "provider": "gemini",
+  "model": "gemini-3.1-flash-lite"
+}

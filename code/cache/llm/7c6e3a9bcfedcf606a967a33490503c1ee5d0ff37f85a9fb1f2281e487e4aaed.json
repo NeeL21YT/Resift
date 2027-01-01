@@ -1,0 +1,87 @@
+{
+  "data": {
+    "summary": "The candidate has served as a Marketing Executive at Learnloop from January 2022 to January 2025 and as a Product Manager at Learnloop from February 2025 to the present. Their work includes shipping AI features, managing engineering and design collaboration, and conducting user interviews and experiments.",
+    "profile": {
+      "skills": [
+        "SQL"
+      ],
+      "experience": [
+        {
+          "title": "Product Manager",
+          "company": "Learnloop",
+          "start": "Feb 2025",
+          "end": "Present",
+          "bullets": [
+            "Shipped an AI quiz generator to 10,000 students.",
+            "Led 3 engineers and a designer.",
+            "Interviewed teachers and students.",
+            "Ran A/B tests on quiz difficulty."
+          ]
+        },
+        {
+          "title": "Marketing Executive",
+          "company": "Learnloop",
+          "start": "Jan 2022",
+          "end": "Jan 2025",
+          "bullets": [
+            "Managed campaigns and reported results."
+          ]
+        }
+      ],
+      "projects": [],
+      "qualifications": []
+    },
+    "records": [
+      {
+        "requirement_id": "R1",
+        "status": "unclear",
+        "quote": "Summary: Product manager with 5 years of product experience.",
+        "reason": "The resume states total product experience but shows formal experience as a Product Manager only starting in February 2025."
+      },
+      {
+        "requirement_id": "R2",
+        "status": "supported",
+        "quote": "Shipped an AI quiz generator to 10,000 students.",
+        "reason": "The resume explicitly states that an AI quiz generator was shipped to users."
+      },
+      {
+        "requirement_id": "R3",
+        "status": "unclear",
+        "quote": "Skills: SQL",
+        "reason": "SQL is listed as a skill, but there is no direct example of using it to analyze product data."
+      },
+      {
+        "requirement_id": "R4",
+        "status": "supported",
+        "quote": "Ran A/B tests on quiz difficulty.",
+        "reason": "The resume directly states that A/B tests were run."
+      },
+      {
+        "requirement_id": "R5",
+        "status": "supported",
+        "quote": "Led 3 engineers and a designer.",
+        "reason": "The resume confirms leading engineering and design team members."
+      },
+      {
+        "requirement_id": "R6",
+        "status": "supported",
+        "quote": "Interviewed teachers and students.",
+        "reason": "The resume explicitly states that user interviews were conducted."
+      },
+      {
+        "requirement_id": "N1",
+        "status": "not_found",
+        "quote": "",
+        "reason": "There is no mention of B2B SaaS experience in the resume."
+      },
+      {
+        "requirement_id": "N2",
+        "status": "not_found",
+        "quote": "",
+        "reason": "The resume does not mention building tests or evals for AI output quality."
+      }
+    ]
+  },
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite"
+}

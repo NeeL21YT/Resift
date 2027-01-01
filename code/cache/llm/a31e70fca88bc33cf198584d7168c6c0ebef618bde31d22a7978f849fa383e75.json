@@ -1,0 +1,19 @@
+{
+  "data": {
+    "summary": "The candidate has demonstrated proficiency in using SQL for product analysis and has experience executing A/B tests to inform product decisions.",
+    "assessed": [
+      {
+        "requirement_id": "R3",
+        "evidence_quote": "Wrote a weekly retention query in SQL and used it to decide to add quiz hints.",
+        "finding": "The candidate uses SQL to analyze product data."
+      },
+      {
+        "requirement_id": "R4",
+        "evidence_quote": "Ran an A/B test on quiz difficulty and shipped the easier first round.",
+        "finding": "The candidate has run controlled experiments."
+      }
+    ]
+  },
+  "provider": "gemini",
+  "model": "gemini-3.1-flash-lite"
+}

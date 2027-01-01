@@ -14,6 +14,7 @@ import requests
 
 import checks
 import core
+import demo_path
 import llm
 from llm import LLMError, Result
 
@@ -228,6 +229,40 @@ class Screener(Base):
             core.screen("resume-02.txt", sample("resume-02.txt"), REQUIREMENTS)
         self.assertEqual(len(self.prompts), 1)
 
+    def test_demo_mode_variable_and_fixed_date(self):
+        core._demo_mode = None
+        stamp = core.LLM_CACHE_DIR.parent / "demo-date.txt"
+        stamp.write_text("2025-01-15\n")
+        with mock.patch.dict(os.environ, {"DEMO_MODE": "1"}):
+            self.assertTrue(core.demo_mode())
+            self.assertEqual(core._today(), date(2025, 1, 15))
+        with mock.patch.dict(os.environ, {"DEMO_MODE": ""}):
+            self.assertFalse(core.demo_mode())
+            self.assertEqual(core._today(), date.today())
+
+
+class DemoCache(unittest.TestCase):
+    """The committed cache must still answer the whole scripted demo."""
+
+    def test_the_demo_path_replays_without_a_model(self):
+        saved = core.complete
+        self.addCleanup(core.set_demo_mode, False)
+        self.addCleanup(setattr, core, "complete", saved)
+        core.complete = mock.Mock(side_effect=AssertionError("a model was called"))
+        core.set_demo_mode(True)
+        done = demo_path.run(show=lambda *_: None)
+
+        self.assertEqual(len(done["screenings"]), 8)
+        actions = [step["action"] for _, _, _, step in done["steps"]]
+        self.assertEqual(actions, ["probe", "contradiction", "move_on", "covered"])
+        headline = demo_path.QUESTIONS[0]
+        for answers in (done["pool"][0], done["pool"][-1]):
+            self.assertIn(demo_path.CANDIDATE,
+                          {s["candidate_id"] for s in answers[headline]["sources"]})
+        script = (Path(__file__).parent / "demo-script.md").read_text(encoding="utf-8")
+        for line in demo_path.ANSWERS + demo_path.NOTES.split("\n") + demo_path.QUESTIONS:
+            self.assertIn(line, script)
+
 
 def plan(*ids):
     return {"questions": [{"requirement_id": rid, "question": f"Question about {rid}?",
@@ -295,6 +330,13 @@ class Interview(Base):
         self.assertEqual((second["action"], second["question"]), ("probe", "Which test?"))
         third = core.next_step(second["screening"], history + [turn("R2", "Loads.")])
         self.assertEqual((third["action"], third["requirement_id"]), ("move_on", "N1"))
+
+    def test_cannot_move_on_before_two_follow_ups(self):
+        screening = self.screening()
+        self.interview(screening, decision("move_on", requirement_id="N1", question="Next?"))
+        step = core.next_step(screening, [turn("R2", "Lots."), turn("R2", "Many.")])
+        self.assertEqual((step["action"], step["requirement_id"], step["question"]),
+                         ("probe", "R2", core.FOLLOW_UP_QUESTION))
 
     def test_covered_without_a_real_quote_stays_open(self):
         screening = self.screening()
@@ -424,6 +466,14 @@ class Pool(Base):
             {"candidate_id": "zed-kumar", "requirement_id": "R3", "quote": ""}])
         for secret in ("Zed", "Kumar", "Amy", "zed-kumar"):
             self.assertNotIn(secret, self.prompts[0])
+
+    def test_a_list_of_labels_becomes_a_list_of_ids(self):
+        screenings = self.screenings()
+        for said in ("Candidates 1 and 2 applied.", "Candidates 1, and 2 applied.",
+                     "Candidate-1 and Candidate-2 applied."):
+            self.model_says(pool_reply(said))
+            answer_ = core.ask_pool(f"Who applied? {said}", screenings)["answer"]
+            self.assertRegex(answer_, r"^amy-shah,? (and )?zed-kumar applied\.$", said)
 
     def test_ranking_is_refused_with_evidence_and_no_model_call(self):
         screenings = self.screenings()

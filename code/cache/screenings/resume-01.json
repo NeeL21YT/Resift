@@ -1,0 +1,222 @@
+{
+  "candidate_id": "resume-01",
+  "name": "Ananya Rao (fictional)",
+  "source": "resume-01.txt",
+  "resume_text": "Ananya Rao (fictional) - ananya.rao@example.com\n\nEducation: B.Com, Lakeview College (made-up)\n\nSummary: Product manager with 4 years in B2B SaaS.\n\nProduct Manager, Ledgerly (B2B invoicing SaaS), Jan 2023 - Present\n- Shipped an LLM invoice-matching assistant used by 1,200 accounts.\n- Wrote a 200-case evaluation set and blocked releases that scored below target.\n- Ran 14 user interviews before scoping the assistant.\n- Led 5 engineers and 1 designer.\n- Wrote SQL queries to track activation and retention.\n- Ran A/B tests on onboarding, raising activation from 31% to 39%.\n\nBusiness Analyst, Northwind Retail, Jun 2020 - Dec 2022\n- Built weekly sales dashboards.\n",
+  "summary": "Product Manager at Ledgerly from Jan 2023 to Present and Business Analyst at Northwind Retail from Jun 2020 to Dec 2022. The candidate specializes in B2B SaaS product management, focusing on AI features, user research, and data analysis.",
+  "profile": {
+    "skills": [
+      "Product Management",
+      "LLM",
+      "SQL",
+      "A/B Testing",
+      "User Research",
+      "B2B SaaS"
+    ],
+    "experience": [
+      {
+        "title": "Product Manager",
+        "company": "Ledgerly",
+        "start": "Jan 2023",
+        "end": "Present",
+        "bullets": [
+          "Shipped an LLM invoice-matching assistant used by 1,200 accounts.",
+          "Wrote a 200-case evaluation set and blocked releases that scored below target.",
+          "Ran 14 user interviews before scoping the assistant.",
+          "Led 5 engineers and 1 designer.",
+          "Wrote SQL queries to track activation and retention.",
+          "Ran A/B tests on onboarding, raising activation from 31% to 39%."
+        ]
+      },
+      {
+        "title": "Business Analyst",
+        "company": "Northwind Retail",
+        "start": "Jun 2020",
+        "end": "Dec 2022",
+        "bullets": [
+          "Built weekly sales dashboards."
+        ]
+      }
+    ],
+    "projects": [],
+    "qualifications": [
+      "B.Com, Lakeview College (made-up)"
+    ]
+  },
+  "group": "all_musts",
+  "requirements": [
+    {
+      "id": "R1",
+      "text": "At least 3 years as a product manager.",
+      "priority": "must",
+      "kind": "experience_years",
+      "min_years": 3
+    },
+    {
+      "id": "R2",
+      "text": "Has shipped at least one AI or LLM feature to real users.",
+      "priority": "must",
+      "kind": "evidence",
+      "min_years": null
+    },
+    {
+      "id": "R3",
+      "text": "Uses SQL to analyze product data.",
+      "priority": "must",
+      "kind": "evidence",
+      "min_years": null
+    },
+    {
+      "id": "R4",
+      "text": "Has run A/B tests or controlled experiments.",
+      "priority": "must",
+      "kind": "evidence",
+      "min_years": null
+    },
+    {
+      "id": "R5",
+      "text": "Has led work with engineering and design.",
+      "priority": "must",
+      "kind": "evidence",
+      "min_years": null
+    },
+    {
+      "id": "R6",
+      "text": "Has done user research, such as interviews.",
+      "priority": "must",
+      "kind": "evidence",
+      "min_years": null
+    },
+    {
+      "id": "N1",
+      "text": "B2B SaaS experience.",
+      "priority": "nice",
+      "kind": "evidence",
+      "min_years": null
+    },
+    {
+      "id": "N2",
+      "text": "Has built tests (evals) for AI output quality.",
+      "priority": "nice",
+      "kind": "evidence",
+      "min_years": null
+    }
+  ],
+  "records": [
+    {
+      "candidate_id": "resume-01",
+      "requirement_id": "R1",
+      "status": "supported",
+      "quote": "Product Manager, Ledgerly (B2B invoicing SaaS), Jan 2023 - Present",
+      "reason": "Role dates add up to 4 years 1 month as product manager, meeting the 3 years required.",
+      "source": "resume-01.txt",
+      "step": "check_years",
+      "provider": "code",
+      "model": "date-rules",
+      "human_override": null,
+      "interview": null
+    },
+    {
+      "candidate_id": "resume-01",
+      "requirement_id": "R2",
+      "status": "supported",
+      "quote": "- Shipped an LLM invoice-matching assistant used by 1,200 accounts.",
+      "reason": "The resume directly states the candidate shipped an LLM feature to real users.",
+      "source": "resume-01.txt",
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "human_override": null,
+      "interview": null
+    },
+    {
+      "candidate_id": "resume-01",
+      "requirement_id": "R3",
+      "status": "supported",
+      "quote": "- Wrote SQL queries to track activation and retention.",
+      "reason": "The candidate directly states they use SQL to analyze product data.",
+      "source": "resume-01.txt",
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "human_override": null,
+      "interview": null
+    },
+    {
+      "candidate_id": "resume-01",
+      "requirement_id": "R4",
+      "status": "supported",
+      "quote": "- Ran A/B tests on onboarding, raising activation from 31% to 39%.",
+      "reason": "The candidate states they ran A/B tests.",
+      "source": "resume-01.txt",
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "human_override": null,
+      "interview": null
+    },
+    {
+      "candidate_id": "resume-01",
+      "requirement_id": "R5",
+      "status": "supported",
+      "quote": "- Led 5 engineers and 1 designer.",
+      "reason": "The candidate explicitly led work with engineering and design.",
+      "source": "resume-01.txt",
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "human_override": null,
+      "interview": null
+    },
+    {
+      "candidate_id": "resume-01",
+      "requirement_id": "R6",
+      "status": "supported",
+      "quote": "- Ran 14 user interviews before scoping the assistant.",
+      "reason": "The candidate conducted user interviews.",
+      "source": "resume-01.txt",
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "human_override": null,
+      "interview": null
+    },
+    {
+      "candidate_id": "resume-01",
+      "requirement_id": "N1",
+      "status": "supported",
+      "quote": "Summary: Product manager with 4 years in B2B SaaS.",
+      "reason": "The resume explicitly mentions B2B SaaS experience in the summary.",
+      "source": "resume-01.txt",
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "human_override": null,
+      "interview": null
+    },
+    {
+      "candidate_id": "resume-01",
+      "requirement_id": "N2",
+      "status": "supported",
+      "quote": "- Wrote a 200-case evaluation set and blocked releases that scored below target.",
+      "reason": "The candidate created evaluation sets for AI output quality.",
+      "source": "resume-01.txt",
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "human_override": null,
+      "interview": null
+    }
+  ],
+  "flags": [],
+  "trace": [
+    {
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "ms": 0,
+      "ok": true,
+      "error": null
+    }
+  ]
+}

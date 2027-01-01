@@ -1,0 +1,38 @@
+{
+  "data": {
+    "questions": [
+      {
+        "requirement_id": "R2",
+        "question": "Could you describe a time when you shipped an AI or LLM feature to real users, detailing your specific role in the launch and the final outcome?",
+        "why": "It assesses the candidate's hands-on experience with deploying artificial intelligence or language model capabilities to a production environment.",
+        "good_answer_includes": [
+          "A clear description of the AI or LLM feature",
+          "Specific steps taken by the candidate to ship it to production",
+          "Measurable results or user impact following the launch"
+        ]
+      },
+      {
+        "requirement_id": "N1",
+        "question": "Can you share an example from your past work where you developed or managed a product for a B2B SaaS business model, outlining what you did and the result?",
+        "why": "It evaluates familiarity with business-to-business software-as-a-service contexts, metrics, and customer needs.",
+        "good_answer_includes": [
+          "Context regarding the B2B SaaS environment",
+          "The candidate's specific actions in managing or building the product",
+          "The business or user outcome achieved"
+        ]
+      },
+      {
+        "requirement_id": "N2",
+        "question": "What is an example of a time you designed or built evaluation tests for AI output quality, what actions you took, and what the outcome was?",
+        "why": "It determines if the candidate has practical experience implementing evaluation frameworks to measure and improve AI performance.",
+        "good_answer_includes": [
+          "The methodology or criteria used for the AI evals",
+          "How the candidate implemented the testing process",
+          "How the test results were used to improve output quality"
+        ]
+      }
+    ]
+  },
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite"
+}

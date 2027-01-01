@@ -1,0 +1,91 @@
+{
+  "data": {
+    "summary": "The candidate has served as an Associate Product Manager at ShopKart from July 2019 to March 2021 and as a Product Manager at PayNest from April 2021 to the present. Their work includes leading teams, running experiments, and conducting merchant research in the payments domain.",
+    "profile": {
+      "skills": [
+        "Product Management",
+        "A/B Testing",
+        "SQL",
+        "User Research",
+        "Cross-functional Leadership"
+      ],
+      "experience": [
+        {
+          "title": "Product Manager",
+          "company": "PayNest",
+          "start": "Apr 2021",
+          "end": "Present",
+          "bullets": [
+            "Led 7 engineers and 2 designers to rebuild checkout.",
+            "Ran 25 A/B tests on the payment flow.",
+            "Used SQL daily to find drop-off points.",
+            "Held monthly merchant interviews."
+          ]
+        },
+        {
+          "title": "Associate Product Manager",
+          "company": "ShopKart",
+          "start": "Jul 2019",
+          "end": "Mar 2021",
+          "bullets": [
+            "Managed the returns feature."
+          ]
+        }
+      ],
+      "projects": [],
+      "qualifications": []
+    },
+    "records": [
+      {
+        "requirement_id": "R1",
+        "status": "supported",
+        "quote": "Product Manager, PayNest, Apr 2021 - Present",
+        "reason": "The candidate has held product management roles from July 2019 to the present, which totals over three years of experience."
+      },
+      {
+        "requirement_id": "R2",
+        "status": "not_found",
+        "quote": "",
+        "reason": "The resume does not mention shipping any AI or LLM feature to real users."
+      },
+      {
+        "requirement_id": "R3",
+        "status": "supported",
+        "quote": "Used SQL daily to find drop-off points.",
+        "reason": "The resume states directly that the candidate used SQL to analyze product data."
+      },
+      {
+        "requirement_id": "R4",
+        "status": "supported",
+        "quote": "Ran 25 A/B tests on the payment flow.",
+        "reason": "The resume confirms the candidate has run A/B tests."
+      },
+      {
+        "requirement_id": "R5",
+        "status": "supported",
+        "quote": "Led 7 engineers and 2 designers to rebuild checkout.",
+        "reason": "The candidate led work with engineering and design."
+      },
+      {
+        "requirement_id": "R6",
+        "status": "supported",
+        "quote": "Held monthly merchant interviews.",
+        "reason": "The candidate has conducted user research in the form of merchant interviews."
+      },
+      {
+        "requirement_id": "N1",
+        "status": "not_found",
+        "quote": "",
+        "reason": "The resume does not mention B2B SaaS experience."
+      },
+      {
+        "requirement_id": "N2",
+        "status": "not_found",
+        "quote": "",
+        "reason": "There is no mention of building tests or evals for AI output quality."
+      }
+    ]
+  },
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite"
+}

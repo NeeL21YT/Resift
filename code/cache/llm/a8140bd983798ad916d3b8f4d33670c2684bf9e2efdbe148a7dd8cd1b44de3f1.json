@@ -1,0 +1,49 @@
+{
+  "data": {
+    "answer": "Six candidates have supported evidence of running A/B tests (R4): Candidate-1, Candidate-3, Candidate-4, Candidate-5, Candidate-6, and Candidate-7. Candidate-2 has unclear status (only listing A/B testing as a keyword without evidence of running tests), and Candidate-8 has no evidence found (not_found).",
+    "sources": [
+      {
+        "candidate_id": "Candidate-1",
+        "requirement_id": "R4",
+        "quote": "- Ran A/B tests on onboarding, raising activation from 31% to 39%."
+      },
+      {
+        "candidate_id": "Candidate-2",
+        "requirement_id": "R4",
+        "quote": "A/B testing, user research, roadmap, stakeholder management."
+      },
+      {
+        "candidate_id": "Candidate-3",
+        "requirement_id": "R4",
+        "quote": "Ran a two-week A/B test that cut average reply time by 18%."
+      },
+      {
+        "candidate_id": "Candidate-4",
+        "requirement_id": "R4",
+        "quote": "Ran 25 A/B tests on the payment flow."
+      },
+      {
+        "candidate_id": "Candidate-5",
+        "requirement_id": "R4",
+        "quote": "Ran an A/B test comparing two summary formats."
+      },
+      {
+        "candidate_id": "Candidate-6",
+        "requirement_id": "R4",
+        "quote": "Ran A/B tests on quiz difficulty."
+      },
+      {
+        "candidate_id": "Candidate-7",
+        "requirement_id": "R4",
+        "quote": "Designed and analyzed more than 40 A/B tests."
+      },
+      {
+        "candidate_id": "Candidate-8",
+        "requirement_id": "R4",
+        "quote": ""
+      }
+    ]
+  },
+  "provider": "gemini",
+  "model": "gemini-helium"
+}

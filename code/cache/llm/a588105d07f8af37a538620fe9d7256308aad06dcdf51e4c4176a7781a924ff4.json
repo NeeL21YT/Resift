@@ -1,0 +1,88 @@
+{
+  "data": {
+    "questions": [
+      {
+        "requirement_id": "R1",
+        "question": "Can you walk through your experience and describe the projects or roles where you performed product management responsibilities, detailing your specific actions and the outcomes?",
+        "why": "To verify the candidate's actual duration and depth of product management experience, given that formal role dates on the resume show less than the required three years.",
+        "good_answer_includes": [
+          "Specific timelines of past PM responsibilities",
+          "Clear examples of core PM duties performed",
+          "Measurable results or deliverables from those periods"
+        ]
+      },
+      {
+        "requirement_id": "R2",
+        "question": "Could you share a specific example of an AI or LLM feature you helped ship to real users, what actions you took to bring it to market, and the resulting user impact?",
+        "why": "To assess firsthand experience in launching artificial intelligence or large language model features to a live user base.",
+        "good_answer_includes": [
+          "Description of the specific AI/LLM feature",
+          "Details on the candidate's role in the launch",
+          "Metrics or user feedback demonstrating the result"
+        ]
+      },
+      {
+        "requirement_id": "R3",
+        "question": "Describe a time when you used SQL to query product data to answer a specific business question. What was your query approach, and what decision was made based on the result?",
+        "why": "To evaluate proficiency in using SQL for hands-on product data analysis.",
+        "good_answer_includes": [
+          "The context of the data question being asked",
+          "Steps taken to write or execute the SQL query",
+          "The business decision influenced by the findings"
+        ]
+      },
+      {
+        "requirement_id": "R4",
+        "question": "Can you provide an example of an A/B test or controlled experiment you designed and ran? What specific steps did you take, and what was the outcome on the key metrics?",
+        "why": "To check for practical experience in setting up, executing, and interpreting controlled experiments.",
+        "good_answer_includes": [
+          "Hypothesis and setup of the experiment",
+          "Actions taken during the testing phase",
+          "Final analysis and impact on metrics"
+        ]
+      },
+      {
+        "requirement_id": "R5",
+        "question": "Tell us about a project where you led cross-functional work with engineering and design teams. What process did you use to collaborate, and what did you successfully ship together?",
+        "why": "To understand the candidate's ability to lead and coordinate effectively with engineering and design partners.",
+        "good_answer_includes": [
+          "Collaboration rituals or workflows established",
+          "Specific actions taken to align engineering and design",
+          "The final product or feature delivered as a team"
+        ]
+      },
+      {
+        "requirement_id": "R6",
+        "question": "Describe a specific instance where you conducted user research, such as interviews. How did you plan the sessions, what actions did you take to gather insights, and how did those findings influence the product?",
+        "why": "To determine if the candidate has direct experience conducting user interviews and translating insights into product direction.",
+        "good_answer_includes": [
+          "Methodology used for user research or interviews",
+          "Key insights uncovered through the process",
+          "How the insights changed or shaped the product roadmap"
+        ]
+      },
+      {
+        "requirement_id": "N1",
+        "question": "Can you share an example of your experience working in a B2B SaaS environment, highlighting your specific contributions and the business outcome?",
+        "why": "To explore any unlisted familiarity or background with Business-to-Business Software-as-a-Service models.",
+        "good_answer_includes": [
+          "Context of the B2B SaaS product or market",
+          "Specific actions taken addressing business or user needs",
+          "Results achieved for the business"
+        ]
+      },
+      {
+        "requirement_id": "N2",
+        "question": "Have you ever built tests or evaluations (evals) to measure AI output quality? If so, what was your approach, and how did it improve the AI system?",
+        "why": "To check for familiarity with evaluating and ensuring the reliability of AI outputs.",
+        "good_answer_includes": [
+          "The framework or metrics used for the evals",
+          "Steps taken to implement the testing process",
+          "Impact on AI output quality or performance"
+        ]
+      }
+    ]
+  },
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite"
+}

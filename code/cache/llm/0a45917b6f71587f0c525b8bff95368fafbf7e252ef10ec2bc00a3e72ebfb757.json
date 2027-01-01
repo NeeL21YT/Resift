@@ -1,0 +1,29 @@
+{
+  "data": {
+    "answer": "Candidate-2 has shipped an AI feature (as indicated by the requirement status, though the quote is unclear) and lacks SQL evidence on their resume. Candidate-6 has shipped an AI feature (\"Shipped an AI quiz generator to 10,000 students.\") and has an unclear status for using SQL to analyze product data (\"Skills: SQL\").",
+    "sources": [
+      {
+        "candidate_id": "Candidate-2",
+        "requirement_id": "R2",
+        "quote": "GenAI, LLM, RAG, agentic AI, SQL, A/B testing, user research, roadmap, stakeholder management."
+      },
+      {
+        "candidate_id": "Candidate-2",
+        "requirement_id": "R3",
+        "quote": "SQL, A/B testing, user research, roadmap, stakeholder management."
+      },
+      {
+        "candidate_id": "Candidate-6",
+        "requirement_id": "R2",
+        "quote": "Shipped an AI quiz generator to 10,000 students."
+      },
+      {
+        "candidate_id": "Candidate-6",
+        "requirement_id": "R3",
+        "quote": "Skills: SQL"
+      }
+    ]
+  },
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite"
+}

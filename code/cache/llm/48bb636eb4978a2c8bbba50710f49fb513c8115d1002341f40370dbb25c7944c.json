@@ -1,0 +1,18 @@
+{
+  "data": {
+    "questions": [
+      {
+        "requirement_id": "R1",
+        "question": "Could you walk through a specific project where you took on full product management responsibilities, detailing the exact actions you took and the final outcome?",
+        "why": "This helps evaluate product management competency and scope of experience to bridge the gap toward the three-year requirement.",
+        "good_answer_includes": [
+          "Clear description of the product management problem and strategy",
+          "Specific actions taken in discovery, prioritization, and execution",
+          "Measurable results demonstrating product impact"
+        ]
+      }
+    ]
+  },
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite"
+}

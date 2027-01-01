@@ -1,0 +1,12 @@
+{
+  "data": {
+    "action": "contradiction",
+    "requirement_id": "R1",
+    "question": "Could you clarify how you reconcile the start date of February 2025 as a product manager with the five years of product management experience mentioned in your resume summary?",
+    "reason": "The latest answer states the candidate joined as a product manager in 2025, which contradicts the summary claim of 5 years of product experience given the recent role dates.",
+    "answer_quote": "I joined Learnloop as a product manager in 2025.",
+    "resume_quote": "Summary: Product manager with 5 years of product experience."
+  },
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite"
+}
