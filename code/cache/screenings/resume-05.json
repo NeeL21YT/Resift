@@ -1,0 +1,219 @@
+{
+  "candidate_id": "resume-05",
+  "name": "Neha Kulkarni (fictional)",
+  "source": "resume-05.txt",
+  "resume_text": "Neha Kulkarni (fictional) - neha.kulkarni@example.com\n\nSummary: Engineer turned product manager.\n\nProduct Manager, DocuFlow (B2B SaaS), Aug 2023 - Present\n- Launched LLM document summaries for enterprise customers.\n- Built automated evals covering 500 documents.\n- Led a team of 6 engineers and 1 designer.\n- Queried product logs in SQL.\n- Ran an A/B test comparing two summary formats.\n\nSoftware Engineer, DocuFlow, Jul 2020 - Jul 2023\n- Built the document ingestion service.\n",
+  "summary": "Candidate worked as a Software Engineer at DocuFlow from July 2020 to July 2023, then transitioned to a Product Manager role at DocuFlow from August 2023 to Present. They have experience with LLM features, A/B testing, and cross-functional leadership.",
+  "profile": {
+    "skills": [
+      "Product Management",
+      "LLM",
+      "SQL",
+      "A/B Testing",
+      "User Research",
+      "B2B SaaS"
+    ],
+    "experience": [
+      {
+        "title": "Product Manager",
+        "company": "DocuFlow",
+        "start": "Aug 2023",
+        "end": "Present",
+        "bullets": [
+          "Launched LLM document summaries for enterprise customers.",
+          "Built automated evals covering 500 documents.",
+          "Led a team of 6 engineers and 1 designer.",
+          "Queried product logs in SQL.",
+          "Ran an A/B test comparing two summary formats."
+        ]
+      },
+      {
+        "title": "Software Engineer",
+        "company": "DocuFlow",
+        "start": "Jul 2020",
+        "end": "Jul 2023",
+        "bullets": [
+          "Built the document ingestion service."
+        ]
+      }
+    ],
+    "projects": [],
+    "qualifications": []
+  },
+  "group": "some_gaps",
+  "requirements": [
+    {
+      "id": "R1",
+      "text": "At least 3 years as a product manager.",
+      "priority": "must",
+      "kind": "experience_years",
+      "min_years": 3
+    },
+    {
+      "id": "R2",
+      "text": "Has shipped at least one AI or LLM feature to real users.",
+      "priority": "must",
+      "kind": "evidence",
+      "min_years": null
+    },
+    {
+      "id": "R3",
+      "text": "Uses SQL to analyze product data.",
+      "priority": "must",
+      "kind": "evidence",
+      "min_years": null
+    },
+    {
+      "id": "R4",
+      "text": "Has run A/B tests or controlled experiments.",
+      "priority": "must",
+      "kind": "evidence",
+      "min_years": null
+    },
+    {
+      "id": "R5",
+      "text": "Has led work with engineering and design.",
+      "priority": "must",
+      "kind": "evidence",
+      "min_years": null
+    },
+    {
+      "id": "R6",
+      "text": "Has done user research, such as interviews.",
+      "priority": "must",
+      "kind": "evidence",
+      "min_years": null
+    },
+    {
+      "id": "N1",
+      "text": "B2B SaaS experience.",
+      "priority": "nice",
+      "kind": "evidence",
+      "min_years": null
+    },
+    {
+      "id": "N2",
+      "text": "Has built tests (evals) for AI output quality.",
+      "priority": "nice",
+      "kind": "evidence",
+      "min_years": null
+    }
+  ],
+  "records": [
+    {
+      "candidate_id": "resume-05",
+      "requirement_id": "R1",
+      "status": "supported",
+      "quote": "Product Manager, DocuFlow (B2B SaaS), Aug 2023 - Present",
+      "reason": "Role dates add up to 3 years 6 months as product manager, meeting the 3 years required.",
+      "source": "resume-05.txt",
+      "step": "check_years",
+      "provider": "code",
+      "model": "date-rules",
+      "human_override": null,
+      "interview": null
+    },
+    {
+      "candidate_id": "resume-05",
+      "requirement_id": "R2",
+      "status": "supported",
+      "quote": "Launched LLM document summaries for enterprise customers.",
+      "reason": "The resume states that they launched LLM document summaries for enterprise customers.",
+      "source": "resume-05.txt",
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "human_override": null,
+      "interview": null
+    },
+    {
+      "candidate_id": "resume-05",
+      "requirement_id": "R3",
+      "status": "supported",
+      "quote": "Queried product logs in SQL.",
+      "reason": "The resume explicitly states that they queried product logs in SQL.",
+      "source": "resume-05.txt",
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "human_override": null,
+      "interview": null
+    },
+    {
+      "candidate_id": "resume-05",
+      "requirement_id": "R4",
+      "status": "supported",
+      "quote": "Ran an A/B test comparing two summary formats.",
+      "reason": "The resume states that they ran an A/B test comparing two summary formats.",
+      "source": "resume-05.txt",
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "human_override": null,
+      "interview": null
+    },
+    {
+      "candidate_id": "resume-05",
+      "requirement_id": "R5",
+      "status": "supported",
+      "quote": "Led a team of 6 engineers and 1 designer.",
+      "reason": "The resume states that they led a team of 6 engineers and 1 designer.",
+      "source": "resume-05.txt",
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "human_override": null,
+      "interview": null
+    },
+    {
+      "candidate_id": "resume-05",
+      "requirement_id": "R6",
+      "status": "not_found",
+      "quote": "",
+      "reason": "There is no mention of user research or interviews in the resume.",
+      "source": "resume-05.txt",
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "human_override": null,
+      "interview": null
+    },
+    {
+      "candidate_id": "resume-05",
+      "requirement_id": "N1",
+      "status": "supported",
+      "quote": "Product Manager, DocuFlow (B2B SaaS), Aug 2023 - Present",
+      "reason": "The resume explicitly mentions B2B SaaS experience.",
+      "source": "resume-05.txt",
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "human_override": null,
+      "interview": null
+    },
+    {
+      "candidate_id": "resume-05",
+      "requirement_id": "N2",
+      "status": "supported",
+      "quote": "Built automated evals covering 500 documents.",
+      "reason": "The resume states they built automated evals covering 500 documents.",
+      "source": "resume-05.txt",
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "human_override": null,
+      "interview": null
+    }
+  ],
+  "flags": [],
+  "trace": [
+    {
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "ms": 0,
+      "ok": true,
+      "error": null
+    }
+  ]
+}

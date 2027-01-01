@@ -1,0 +1,209 @@
+{
+  "candidate_id": "resume-02",
+  "name": "Rohit Menon (fictional)",
+  "source": "resume-02.txt",
+  "resume_text": "Rohit Menon (fictional) - rohit.menon@example.com\n\nSummary: Visionary AI-first product leader. GenAI, LLM, RAG, agentic AI, SQL, A/B testing, user research, roadmap, stakeholder management.\n\nProduct Manager, Brightpath Apps, Mar 2022 - Present\n- Responsible for AI strategy and innovation.\n- Drove cross-functional synergy across teams.\n- Leveraged data to make decisions.\n\nSkills: LLM, RAG, SQL, A/B testing, user research, Figma, Jira\n",
+  "summary": "The candidate has served as a Product Manager at Brightpath Apps from Mar 2022 to the present, focusing on AI strategy and cross-functional collaboration. Their listed skills include LLM, RAG, SQL, A/B testing, and user research.",
+  "profile": {
+    "skills": [
+      "LLM",
+      "RAG",
+      "SQL",
+      "A/B testing",
+      "user research",
+      "Figma",
+      "Jira"
+    ],
+    "experience": [
+      {
+        "title": "Product Manager",
+        "company": "Brightpath Apps",
+        "start": "Mar 2022",
+        "end": "Present",
+        "bullets": [
+          "Responsible for AI strategy and innovation.",
+          "Drove cross-functional synergy across teams.",
+          "Leveraged data to make decisions."
+        ]
+      }
+    ],
+    "projects": [],
+    "qualifications": []
+  },
+  "group": "many_gaps",
+  "requirements": [
+    {
+      "id": "R1",
+      "text": "At least 3 years as a product manager.",
+      "priority": "must",
+      "kind": "experience_years",
+      "min_years": 3
+    },
+    {
+      "id": "R2",
+      "text": "Has shipped at least one AI or LLM feature to real users.",
+      "priority": "must",
+      "kind": "evidence",
+      "min_years": null
+    },
+    {
+      "id": "R3",
+      "text": "Uses SQL to analyze product data.",
+      "priority": "must",
+      "kind": "evidence",
+      "min_years": null
+    },
+    {
+      "id": "R4",
+      "text": "Has run A/B tests or controlled experiments.",
+      "priority": "must",
+      "kind": "evidence",
+      "min_years": null
+    },
+    {
+      "id": "R5",
+      "text": "Has led work with engineering and design.",
+      "priority": "must",
+      "kind": "evidence",
+      "min_years": null
+    },
+    {
+      "id": "R6",
+      "text": "Has done user research, such as interviews.",
+      "priority": "must",
+      "kind": "evidence",
+      "min_years": null
+    },
+    {
+      "id": "N1",
+      "text": "B2B SaaS experience.",
+      "priority": "nice",
+      "kind": "evidence",
+      "min_years": null
+    },
+    {
+      "id": "N2",
+      "text": "Has built tests (evals) for AI output quality.",
+      "priority": "nice",
+      "kind": "evidence",
+      "min_years": null
+    }
+  ],
+  "records": [
+    {
+      "candidate_id": "resume-02",
+      "requirement_id": "R1",
+      "status": "supported",
+      "quote": "Product Manager, Brightpath Apps, Mar 2022 - Present",
+      "reason": "Role dates add up to 4 years 11 months as product manager, meeting the 3 years required.",
+      "source": "resume-02.txt",
+      "step": "check_years",
+      "provider": "code",
+      "model": "date-rules",
+      "human_override": null,
+      "interview": null
+    },
+    {
+      "candidate_id": "resume-02",
+      "requirement_id": "R2",
+      "status": "unclear",
+      "quote": "GenAI, LLM, RAG, agentic AI, SQL, A/B testing, user research, roadmap, stakeholder management.",
+      "reason": "LLM is listed as a skill and mentioned in the summary, but there is no specific example of shipping an AI or LLM feature to real users.",
+      "source": "resume-02.txt",
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "human_override": null,
+      "interview": null
+    },
+    {
+      "candidate_id": "resume-02",
+      "requirement_id": "R3",
+      "status": "unclear",
+      "quote": "SQL, A/B testing, user research, roadmap, stakeholder management.",
+      "reason": "SQL is listed in the skills and summary, but no example of using it to analyze product data is provided.",
+      "source": "resume-02.txt",
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "human_override": null,
+      "interview": null
+    },
+    {
+      "candidate_id": "resume-02",
+      "requirement_id": "R4",
+      "status": "unclear",
+      "quote": "A/B testing, user research, roadmap, stakeholder management.",
+      "reason": "A/B testing is mentioned in the skills and summary, but there is no example of running experiments.",
+      "source": "resume-02.txt",
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "human_override": null,
+      "interview": null
+    },
+    {
+      "candidate_id": "resume-02",
+      "requirement_id": "R5",
+      "status": "unclear",
+      "quote": "Drove cross-functional synergy across teams.",
+      "reason": "The resume mentions driving cross-functional synergy, but does not explicitly state leading work specifically with engineering and design.",
+      "source": "resume-02.txt",
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "human_override": null,
+      "interview": null
+    },
+    {
+      "candidate_id": "resume-02",
+      "requirement_id": "R6",
+      "status": "unclear",
+      "quote": "user research, roadmap, stakeholder management.",
+      "reason": "User research is listed as a skill and in the summary, but no example of conducting interviews is provided.",
+      "source": "resume-02.txt",
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "human_override": null,
+      "interview": null
+    },
+    {
+      "candidate_id": "resume-02",
+      "requirement_id": "N1",
+      "status": "not_found",
+      "quote": "",
+      "reason": "There is no mention of B2B SaaS experience in the resume.",
+      "source": "resume-02.txt",
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "human_override": null,
+      "interview": null
+    },
+    {
+      "candidate_id": "resume-02",
+      "requirement_id": "N2",
+      "status": "not_found",
+      "quote": "",
+      "reason": "There is no mention of building tests or evals for AI output quality.",
+      "source": "resume-02.txt",
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "human_override": null,
+      "interview": null
+    }
+  ],
+  "flags": [],
+  "trace": [
+    {
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "ms": 0,
+      "ok": true,
+      "error": null
+    }
+  ]
+}

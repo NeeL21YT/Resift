@@ -1,0 +1,206 @@
+{
+  "candidate_id": "resume-07",
+  "name": "Priya Nair (fictional)",
+  "source": "resume-07.txt",
+  "resume_text": "Priya Nair (fictional) - priya.nair@example.com\n\nSummary: Senior data analyst moving into product.\n\nSenior Data Analyst, StreamBox, May 2021 - Present\n- Wrote SQL pipelines used by the product team.\n- Designed and analyzed more than 40 A/B tests.\n- Joined user interviews run by the research team.\n- Suggested the ranking change later shipped by the product manager.\n",
+  "summary": "The candidate has been working as a Senior Data Analyst at StreamBox since May 2021. Their background includes designing A/B tests, writing SQL pipelines, and participating in user interviews.",
+  "profile": {
+    "skills": [
+      "SQL",
+      "A/B Testing",
+      "User Research"
+    ],
+    "experience": [
+      {
+        "title": "Senior Data Analyst",
+        "company": "StreamBox",
+        "start": "May 2021",
+        "end": "Present",
+        "bullets": [
+          "Wrote SQL pipelines used by the product team.",
+          "Designed and analyzed more than 40 A/B tests.",
+          "Joined user interviews run by the research team.",
+          "Suggested the ranking change later shipped by the product manager."
+        ]
+      }
+    ],
+    "projects": [],
+    "qualifications": []
+  },
+  "group": "many_gaps",
+  "requirements": [
+    {
+      "id": "R1",
+      "text": "At least 3 years as a product manager.",
+      "priority": "must",
+      "kind": "experience_years",
+      "min_years": 3
+    },
+    {
+      "id": "R2",
+      "text": "Has shipped at least one AI or LLM feature to real users.",
+      "priority": "must",
+      "kind": "evidence",
+      "min_years": null
+    },
+    {
+      "id": "R3",
+      "text": "Uses SQL to analyze product data.",
+      "priority": "must",
+      "kind": "evidence",
+      "min_years": null
+    },
+    {
+      "id": "R4",
+      "text": "Has run A/B tests or controlled experiments.",
+      "priority": "must",
+      "kind": "evidence",
+      "min_years": null
+    },
+    {
+      "id": "R5",
+      "text": "Has led work with engineering and design.",
+      "priority": "must",
+      "kind": "evidence",
+      "min_years": null
+    },
+    {
+      "id": "R6",
+      "text": "Has done user research, such as interviews.",
+      "priority": "must",
+      "kind": "evidence",
+      "min_years": null
+    },
+    {
+      "id": "N1",
+      "text": "B2B SaaS experience.",
+      "priority": "nice",
+      "kind": "evidence",
+      "min_years": null
+    },
+    {
+      "id": "N2",
+      "text": "Has built tests (evals) for AI output quality.",
+      "priority": "nice",
+      "kind": "evidence",
+      "min_years": null
+    }
+  ],
+  "records": [
+    {
+      "candidate_id": "resume-07",
+      "requirement_id": "R1",
+      "status": "not_found",
+      "quote": "",
+      "reason": "Role dates show 0 years 0 months as product manager; 3 years are required.",
+      "source": "resume-07.txt",
+      "step": "check_years",
+      "provider": "code",
+      "model": "date-rules",
+      "human_override": null,
+      "interview": null
+    },
+    {
+      "candidate_id": "resume-07",
+      "requirement_id": "R2",
+      "status": "not_found",
+      "quote": "",
+      "reason": "There is no mention of shipping an AI or LLM feature.",
+      "source": "resume-07.txt",
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "human_override": null,
+      "interview": null
+    },
+    {
+      "candidate_id": "resume-07",
+      "requirement_id": "R3",
+      "status": "supported",
+      "quote": "Wrote SQL pipelines used by the product team.",
+      "reason": "The resume explicitly states that the candidate wrote SQL pipelines.",
+      "source": "resume-07.txt",
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "human_override": null,
+      "interview": null
+    },
+    {
+      "candidate_id": "resume-07",
+      "requirement_id": "R4",
+      "status": "supported",
+      "quote": "Designed and analyzed more than 40 A/B tests.",
+      "reason": "The candidate directly states they designed and analyzed A/B tests.",
+      "source": "resume-07.txt",
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "human_override": null,
+      "interview": null
+    },
+    {
+      "candidate_id": "resume-07",
+      "requirement_id": "R5",
+      "status": "not_found",
+      "quote": "",
+      "reason": "There is no mention of leading work with engineering and design.",
+      "source": "resume-07.txt",
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "human_override": null,
+      "interview": null
+    },
+    {
+      "candidate_id": "resume-07",
+      "requirement_id": "R6",
+      "status": "unclear",
+      "quote": "Joined user interviews run by the research team.",
+      "reason": "The candidate only joined interviews run by others rather than conducting them.",
+      "source": "resume-07.txt",
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "human_override": null,
+      "interview": null
+    },
+    {
+      "candidate_id": "resume-07",
+      "requirement_id": "N1",
+      "status": "not_found",
+      "quote": "",
+      "reason": "B2B SaaS experience is not mentioned in the resume.",
+      "source": "resume-07.txt",
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "human_override": null,
+      "interview": null
+    },
+    {
+      "candidate_id": "resume-07",
+      "requirement_id": "N2",
+      "status": "not_found",
+      "quote": "",
+      "reason": "There is no mention of building tests or evals for AI output quality.",
+      "source": "resume-07.txt",
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "human_override": null,
+      "interview": null
+    }
+  ],
+  "flags": [],
+  "trace": [
+    {
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "ms": 0,
+      "ok": true,
+      "error": null
+    }
+  ]
+}

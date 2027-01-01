@@ -1,0 +1,12 @@
+{
+  "data": {
+    "action": "probe",
+    "requirement_id": "R1",
+    "question": "Could you clarify the exact start and end dates of your formal product manager roles to reconcile the timeline with the five years mentioned in your summary?",
+    "reason": "The latest answer is general and does not address the timeline contradiction.",
+    "answer_quote": "I have been doing product work for a while and it went well.",
+    "resume_quote": "Summary: Product manager with 5 years of product experience."
+  },
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite"
+}

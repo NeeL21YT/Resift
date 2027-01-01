@@ -1,0 +1,48 @@
+{
+  "data": {
+    "questions": [
+      {
+        "requirement_id": "R1",
+        "question": "Could you walk through the timeline of your product management experience at Learnloop, including your time as a Marketing Executive, to help us understand your overall product management background?",
+        "why": "The resume summary indicates 5 years of product experience, but the listed role dates show 2 years as a Product Manager, with prior time as a Marketing Executive.",
+        "good_answer_includes": [
+          "A clear, chronological breakdown of relevant product management duties performed across all listed roles",
+          "Explanation of how marketing responsibilities contributed to product management skills",
+          "An accurate total count of years spent specifically in product management"
+        ]
+      },
+      {
+        "requirement_id": "R3",
+        "question": "Could you share a specific example from your time at Learnloop where you used SQL to analyze product data to guide a decision, what actions you took, and the result?",
+        "why": "SQL is listed as a skill, but the resume does not provide a direct example of how it was applied to product analysis.",
+        "good_answer_includes": [
+          "A specific instance where SQL was used to query product data",
+          "Details of the candidate's personal actions in writing queries and analyzing the results",
+          "The resulting product decision or metric improvement"
+        ]
+      },
+      {
+        "requirement_id": "N1",
+        "question": "Can you describe a project from your background involving B2B SaaS, detailing the specific actions you took and the outcome?",
+        "why": "B2B SaaS experience is listed as a nice-to-have requirement but was not found in the resume.",
+        "good_answer_includes": [
+          "A clear example of working in a B2B SaaS environment",
+          "The candidate's specific responsibilities and actions within that context",
+          "The business or product result achieved"
+        ]
+      },
+      {
+        "requirement_id": "N2",
+        "question": "Could you share an example of a time you built tests or evaluations for AI output quality, the steps you personally took, and the final result?",
+        "why": "Building tests or evals for AI output quality is a nice-to-have requirement that is missing from the resume.",
+        "good_answer_includes": [
+          "A specific project involving AI output evaluation",
+          "The methodology or criteria used to build the tests",
+          "The impact of the evaluations on the AI output quality or product performance"
+        ]
+      }
+    ]
+  },
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite"
+}

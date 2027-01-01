@@ -1,0 +1,80 @@
+{
+  "data": {
+    "summary": "The candidate has been working as a Senior Data Analyst at StreamBox since May 2021. Their background includes designing A/B tests, writing SQL pipelines, and participating in user interviews.",
+    "profile": {
+      "skills": [
+        "SQL",
+        "A/B Testing",
+        "User Research"
+      ],
+      "experience": [
+        {
+          "title": "Senior Data Analyst",
+          "company": "StreamBox",
+          "start": "May 2021",
+          "end": "Present",
+          "bullets": [
+            "Wrote SQL pipelines used by the product team.",
+            "Designed and analyzed more than 40 A/B tests.",
+            "Joined user interviews run by the research team.",
+            "Suggested the ranking change later shipped by the product manager."
+          ]
+        }
+      ],
+      "projects": [],
+      "qualifications": []
+    },
+    "records": [
+      {
+        "requirement_id": "R1",
+        "status": "not_found",
+        "quote": "",
+        "reason": "The resume does not mention experience as a product manager."
+      },
+      {
+        "requirement_id": "R2",
+        "status": "not_found",
+        "quote": "",
+        "reason": "There is no mention of shipping an AI or LLM feature."
+      },
+      {
+        "requirement_id": "R3",
+        "status": "supported",
+        "quote": "Wrote SQL pipelines used by the product team.",
+        "reason": "The resume explicitly states that the candidate wrote SQL pipelines."
+      },
+      {
+        "requirement_id": "R4",
+        "status": "supported",
+        "quote": "Designed and analyzed more than 40 A/B tests.",
+        "reason": "The candidate directly states they designed and analyzed A/B tests."
+      },
+      {
+        "requirement_id": "R5",
+        "status": "not_found",
+        "quote": "",
+        "reason": "There is no mention of leading work with engineering and design."
+      },
+      {
+        "requirement_id": "R6",
+        "status": "unclear",
+        "quote": "Joined user interviews run by the research team.",
+        "reason": "The candidate only joined interviews run by others rather than conducting them."
+      },
+      {
+        "requirement_id": "N1",
+        "status": "not_found",
+        "quote": "",
+        "reason": "B2B SaaS experience is not mentioned in the resume."
+      },
+      {
+        "requirement_id": "N2",
+        "status": "not_found",
+        "quote": "",
+        "reason": "There is no mention of building tests or evals for AI output quality."
+      }
+    ]
+  },
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite"
+}

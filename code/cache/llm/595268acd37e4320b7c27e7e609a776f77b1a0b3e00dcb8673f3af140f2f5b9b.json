@@ -1,0 +1,12 @@
+{
+  "data": {
+    "action": "move_on",
+    "requirement_id": "R3",
+    "question": "Can you give an example of a time you used SQL to analyze product data and what you discovered?",
+    "reason": "After three attempts, the candidate's product management duration remains weak, so we are moving on to the next requirement.",
+    "answer_quote": "Before February 2025 my title was Marketing Executive, so I have been a product manager for less than two years.",
+    "resume_quote": "Summary: Product manager with 5 years of product experience."
+  },
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite"
+}

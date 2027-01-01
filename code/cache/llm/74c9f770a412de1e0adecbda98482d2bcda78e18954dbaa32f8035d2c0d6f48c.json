@@ -1,0 +1,93 @@
+{
+  "data": {
+    "summary": "The candidate served as a Support Team Lead at Helpdeskr from February 2021 to December 2024 before transitioning to an Associate Product Manager role at the same company in January 2025.",
+    "profile": {
+      "skills": [
+        "SQL",
+        "A/B testing",
+        "User research",
+        "AI reply-suggestion feature",
+        "Product management"
+      ],
+      "experience": [
+        {
+          "title": "Associate Product Manager",
+          "company": "Helpdeskr",
+          "start": "Jan 2025",
+          "end": "Present",
+          "bullets": [
+            "Shipped an AI reply-suggestion feature to 300 support teams.",
+            "Interviewed 22 support agents and changed the design based on their feedback.",
+            "Worked with 4 engineers and a designer as product owner of the feature.",
+            "Wrote SQL to measure how often suggestions were accepted.",
+            "Ran a two-week A/B test that cut average reply time by 18%.",
+            "Built a spreadsheet of 60 tricky tickets to test suggestion quality."
+          ]
+        },
+        {
+          "title": "Support Team Lead",
+          "company": "Helpdeskr",
+          "start": "Feb 2021",
+          "end": "Dec 2024",
+          "bullets": [
+            "Led 9 support agents."
+          ]
+        }
+      ],
+      "projects": [],
+      "qualifications": []
+    },
+    "records": [
+      {
+        "requirement_id": "R1",
+        "status": "not_found",
+        "quote": "",
+        "reason": "The resume does not mention having at least 3 years as a product manager."
+      },
+      {
+        "requirement_id": "R2",
+        "status": "supported",
+        "quote": "Shipped an AI reply-suggestion feature to 300 support teams.",
+        "reason": "The candidate states directly that they shipped an AI reply-suggestion feature to real users."
+      },
+      {
+        "requirement_id": "R3",
+        "status": "supported",
+        "quote": "Wrote SQL to measure how often suggestions were accepted.",
+        "reason": "The candidate states directly that they use SQL to analyze product data."
+      },
+      {
+        "requirement_id": "R4",
+        "status": "supported",
+        "quote": "Ran a two-week A/B test that cut average reply time by 18%.",
+        "reason": "The candidate states directly that they ran A/B tests."
+      },
+      {
+        "requirement_id": "R5",
+        "status": "supported",
+        "quote": "Worked with 4 engineers and a designer as product owner of the feature.",
+        "reason": "The candidate states directly that they led work with engineering and design."
+      },
+      {
+        "requirement_id": "R6",
+        "status": "supported",
+        "quote": "Interviewed 22 support agents and changed the design based on their feedback.",
+        "reason": "The candidate states directly that they conducted user interviews."
+      },
+      {
+        "requirement_id": "N1",
+        "status": "supported",
+        "quote": "Associate Product Manager, Helpdeskr (B2B SaaS), Jan 2025 - Present",
+        "reason": "The resume directly indicates B2B SaaS experience."
+      },
+      {
+        "requirement_id": "N2",
+        "status": "supported",
+        "quote": "Built a spreadsheet of 60 tricky tickets to test suggestion quality.",
+        "reason": "The candidate states directly that they built tests for AI output quality."
+      }
+    ]
+  },
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite"
+}

@@ -1,0 +1,64 @@
+{
+  "data": {
+    "requirements": [
+      {
+        "id": "R1",
+        "text": "At least 3 years as a product manager.",
+        "priority": "must",
+        "kind": "experience_years",
+        "min_years": 3
+      },
+      {
+        "id": "R2",
+        "text": "Has shipped at least one AI or LLM feature to real users.",
+        "priority": "must",
+        "kind": "evidence",
+        "min_years": null
+      },
+      {
+        "id": "R3",
+        "text": "Uses SQL to analyze product data.",
+        "priority": "must",
+        "kind": "evidence",
+        "min_years": null
+      },
+      {
+        "id": "R4",
+        "text": "Has run A/B tests or controlled experiments.",
+        "priority": "must",
+        "kind": "evidence",
+        "min_years": null
+      },
+      {
+        "id": "R5",
+        "text": "Has led work with engineering and design.",
+        "priority": "must",
+        "kind": "evidence",
+        "min_years": null
+      },
+      {
+        "id": "R6",
+        "text": "Has done user research, such as interviews.",
+        "priority": "must",
+        "kind": "evidence",
+        "min_years": null
+      },
+      {
+        "id": "N1",
+        "text": "B2B SaaS experience.",
+        "priority": "nice",
+        "kind": "evidence",
+        "min_years": null
+      },
+      {
+        "id": "N2",
+        "text": "Has built tests (evals) for AI output quality.",
+        "priority": "nice",
+        "kind": "evidence",
+        "min_years": null
+      }
+    ]
+  },
+  "provider": "gemini",
+  "model": "gemini-helium"
+}

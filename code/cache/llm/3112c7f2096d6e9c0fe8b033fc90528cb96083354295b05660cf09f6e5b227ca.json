@@ -1,0 +1,94 @@
+{
+  "data": {
+    "summary": "Product Manager at Ledgerly from Jan 2023 to Present and Business Analyst at Northwind Retail from Jun 2020 to Dec 2022. The candidate specializes in B2B SaaS product management, focusing on AI features, user research, and data analysis.",
+    "profile": {
+      "skills": [
+        "Product Management",
+        "LLM",
+        "SQL",
+        "A/B Testing",
+        "User Research",
+        "B2B SaaS"
+      ],
+      "experience": [
+        {
+          "title": "Product Manager",
+          "company": "Ledgerly",
+          "start": "Jan 2023",
+          "end": "Present",
+          "bullets": [
+            "Shipped an LLM invoice-matching assistant used by 1,200 accounts.",
+            "Wrote a 200-case evaluation set and blocked releases that scored below target.",
+            "Ran 14 user interviews before scoping the assistant.",
+            "Led 5 engineers and 1 designer.",
+            "Wrote SQL queries to track activation and retention.",
+            "Ran A/B tests on onboarding, raising activation from 31% to 39%."
+          ]
+        },
+        {
+          "title": "Business Analyst",
+          "company": "Northwind Retail",
+          "start": "Jun 2020",
+          "end": "Dec 2022",
+          "bullets": [
+            "Built weekly sales dashboards."
+          ]
+        }
+      ],
+      "projects": [],
+      "qualifications": []
+    },
+    "records": [
+      {
+        "requirement_id": "R1",
+        "status": "supported",
+        "quote": "Summary: Product manager with 4 years in B2B SaaS.",
+        "reason": "The resume states the candidate has worked as a product manager for 4 years."
+      },
+      {
+        "requirement_id": "R2",
+        "status": "supported",
+        "quote": "- Shipped an LLM invoice-matching assistant used by 1,200 accounts.",
+        "reason": "The resume directly states the candidate shipped an LLM feature to real users."
+      },
+      {
+        "requirement_id": "R3",
+        "status": "supported",
+        "quote": "- Wrote SQL queries to track activation and retention.",
+        "reason": "The candidate directly states they use SQL to analyze product data."
+      },
+      {
+        "requirement_id": "R4",
+        "status": "supported",
+        "quote": "- Ran A/B tests on onboarding, raising activation from 31% to 39%.",
+        "reason": "The candidate states they ran A/B tests."
+      },
+      {
+        "requirement_id": "R5",
+        "status": "supported",
+        "quote": "- Led 5 engineers and 1 designer.",
+        "reason": "The candidate explicitly led work with engineering and design."
+      },
+      {
+        "requirement_id": "R6",
+        "status": "supported",
+        "quote": "- Ran 14 user interviews before scoping the assistant.",
+        "reason": "The candidate conducted user interviews."
+      },
+      {
+        "requirement_id": "N1",
+        "status": "supported",
+        "quote": "Summary: Product manager with 4 years in B2B SaaS.",
+        "reason": "The resume explicitly mentions B2B SaaS experience in the summary."
+      },
+      {
+        "requirement_id": "N2",
+        "status": "supported",
+        "quote": "- Wrote a 200-case evaluation set and blocked releases that scored below target.",
+        "reason": "The candidate created evaluation sets for AI output quality."
+      }
+    ]
+  },
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite"
+}

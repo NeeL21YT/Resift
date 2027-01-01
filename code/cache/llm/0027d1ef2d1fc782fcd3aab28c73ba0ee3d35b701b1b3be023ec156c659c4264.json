@@ -1,0 +1,18 @@
+{
+  "data": {
+    "questions": [
+      {
+        "requirement_id": "R6",
+        "question": "Could you describe a time when you conducted user research, such as interviews, to inform a product decision at DocuFlow? Please walk me through the specific steps you took to gather insights and what the final outcome was.",
+        "why": "The resume lacks specific mentions of user research or interviews, making it important to evaluate direct experience with this method.",
+        "good_answer_includes": [
+          "A clear methodology for selecting and interviewing users",
+          "Specific actions taken to translate findings into product requirements",
+          "A measurable result or impact on the final product feature"
+        ]
+      }
+    ]
+  },
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite"
+}

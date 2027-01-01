@@ -1,0 +1,83 @@
+{
+  "data": {
+    "summary": "The candidate has served as a Product Manager at Brightpath Apps from Mar 2022 to the present, focusing on AI strategy and cross-functional collaboration. Their listed skills include LLM, RAG, SQL, A/B testing, and user research.",
+    "profile": {
+      "skills": [
+        "LLM",
+        "RAG",
+        "SQL",
+        "A/B testing",
+        "user research",
+        "Figma",
+        "Jira"
+      ],
+      "experience": [
+        {
+          "title": "Product Manager",
+          "company": "Brightpath Apps",
+          "start": "Mar 2022",
+          "end": "Present",
+          "bullets": [
+            "Responsible for AI strategy and innovation.",
+            "Drove cross-functional synergy across teams.",
+            "Leveraged data to make decisions."
+          ]
+        }
+      ],
+      "projects": [],
+      "qualifications": []
+    },
+    "records": [
+      {
+        "requirement_id": "R1",
+        "status": "unclear",
+        "quote": "Product Manager, Brightpath Apps, Mar 2022 - Present",
+        "reason": "The candidate is a Product Manager starting in March 2022, but the exact duration cannot be verified as reaching three years."
+      },
+      {
+        "requirement_id": "R2",
+        "status": "unclear",
+        "quote": "GenAI, LLM, RAG, agentic AI, SQL, A/B testing, user research, roadmap, stakeholder management.",
+        "reason": "LLM is listed as a skill and mentioned in the summary, but there is no specific example of shipping an AI or LLM feature to real users."
+      },
+      {
+        "requirement_id": "R3",
+        "status": "unclear",
+        "quote": "SQL, A/B testing, user research, roadmap, stakeholder management.",
+        "reason": "SQL is listed in the skills and summary, but no example of using it to analyze product data is provided."
+      },
+      {
+        "requirement_id": "R4",
+        "status": "unclear",
+        "quote": "A/B testing, user research, roadmap, stakeholder management.",
+        "reason": "A/B testing is mentioned in the skills and summary, but there is no example of running experiments."
+      },
+      {
+        "requirement_id": "R5",
+        "status": "unclear",
+        "quote": "Drove cross-functional synergy across teams.",
+        "reason": "The resume mentions driving cross-functional synergy, but does not explicitly state leading work specifically with engineering and design."
+      },
+      {
+        "requirement_id": "R6",
+        "status": "unclear",
+        "quote": "user research, roadmap, stakeholder management.",
+        "reason": "User research is listed as a skill and in the summary, but no example of conducting interviews is provided."
+      },
+      {
+        "requirement_id": "N1",
+        "status": "not_found",
+        "quote": "",
+        "reason": "There is no mention of B2B SaaS experience in the resume."
+      },
+      {
+        "requirement_id": "N2",
+        "status": "not_found",
+        "quote": "",
+        "reason": "There is no mention of building tests or evals for AI output quality."
+      }
+    ]
+  },
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite"
+}

@@ -1,0 +1,73 @@
+{
+  "data": {
+    "summary": "The candidate served as an Intern at Appsmith Studio from June 2026 to August 2026, where they helped write release notes. Their summary states they are an aspiring product manager.",
+    "profile": {
+      "skills": [],
+      "experience": [
+        {
+          "title": "Intern",
+          "company": "Appsmith Studio (made-up)",
+          "start": "Jun 2026",
+          "end": "Aug 2026",
+          "bullets": [
+            "Helped write release notes."
+          ]
+        }
+      ],
+      "projects": [],
+      "qualifications": []
+    },
+    "records": [
+      {
+        "requirement_id": "R1",
+        "status": "not_found",
+        "quote": "",
+        "reason": "The resume does not mention any experience as a product manager."
+      },
+      {
+        "requirement_id": "R2",
+        "status": "not_found",
+        "quote": "",
+        "reason": "The resume contains no mention of shipping AI or LLM features."
+      },
+      {
+        "requirement_id": "R3",
+        "status": "not_found",
+        "quote": "",
+        "reason": "There is no mention of SQL or product data analysis in the resume."
+      },
+      {
+        "requirement_id": "R4",
+        "status": "not_found",
+        "quote": "",
+        "reason": "The resume does not mention running A/B tests or controlled experiments."
+      },
+      {
+        "requirement_id": "R5",
+        "status": "not_found",
+        "quote": "",
+        "reason": "The resume does not mention leading work with engineering and design."
+      },
+      {
+        "requirement_id": "R6",
+        "status": "not_found",
+        "quote": "",
+        "reason": "The resume contains no reference to user research or interviews."
+      },
+      {
+        "requirement_id": "N1",
+        "status": "not_found",
+        "quote": "",
+        "reason": "The resume does not mention B2B SaaS experience."
+      },
+      {
+        "requirement_id": "N2",
+        "status": "not_found",
+        "quote": "",
+        "reason": "There is no mention of building tests or evals for AI output quality in the resume."
+      }
+    ]
+  },
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite"
+}

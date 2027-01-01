@@ -1,0 +1,217 @@
+{
+  "candidate_id": "resume-04",
+  "name": "Vikram Shah (fictional)",
+  "source": "resume-04.txt",
+  "resume_text": "Vikram Shah (fictional) - vikram.shah@example.com\n\nSummary: Product manager in consumer payments.\n\nProduct Manager, PayNest, Apr 2021 - Present\n- Led 7 engineers and 2 designers to rebuild checkout.\n- Ran 25 A/B tests on the payment flow.\n- Used SQL daily to find drop-off points.\n- Held monthly merchant interviews.\n\nAssociate Product Manager, ShopKart, Jul 2019 - Mar 2021\n- Managed the returns feature.\n",
+  "summary": "The candidate has served as an Associate Product Manager at ShopKart from July 2019 to March 2021 and as a Product Manager at PayNest from April 2021 to the present. Their work includes leading teams, running experiments, and conducting merchant research in the payments domain.",
+  "profile": {
+    "skills": [
+      "Product Management",
+      "A/B Testing",
+      "SQL",
+      "User Research",
+      "Cross-functional Leadership"
+    ],
+    "experience": [
+      {
+        "title": "Product Manager",
+        "company": "PayNest",
+        "start": "Apr 2021",
+        "end": "Present",
+        "bullets": [
+          "Led 7 engineers and 2 designers to rebuild checkout.",
+          "Ran 25 A/B tests on the payment flow.",
+          "Used SQL daily to find drop-off points.",
+          "Held monthly merchant interviews."
+        ]
+      },
+      {
+        "title": "Associate Product Manager",
+        "company": "ShopKart",
+        "start": "Jul 2019",
+        "end": "Mar 2021",
+        "bullets": [
+          "Managed the returns feature."
+        ]
+      }
+    ],
+    "projects": [],
+    "qualifications": []
+  },
+  "group": "some_gaps",
+  "requirements": [
+    {
+      "id": "R1",
+      "text": "At least 3 years as a product manager.",
+      "priority": "must",
+      "kind": "experience_years",
+      "min_years": 3
+    },
+    {
+      "id": "R2",
+      "text": "Has shipped at least one AI or LLM feature to real users.",
+      "priority": "must",
+      "kind": "evidence",
+      "min_years": null
+    },
+    {
+      "id": "R3",
+      "text": "Uses SQL to analyze product data.",
+      "priority": "must",
+      "kind": "evidence",
+      "min_years": null
+    },
+    {
+      "id": "R4",
+      "text": "Has run A/B tests or controlled experiments.",
+      "priority": "must",
+      "kind": "evidence",
+      "min_years": null
+    },
+    {
+      "id": "R5",
+      "text": "Has led work with engineering and design.",
+      "priority": "must",
+      "kind": "evidence",
+      "min_years": null
+    },
+    {
+      "id": "R6",
+      "text": "Has done user research, such as interviews.",
+      "priority": "must",
+      "kind": "evidence",
+      "min_years": null
+    },
+    {
+      "id": "N1",
+      "text": "B2B SaaS experience.",
+      "priority": "nice",
+      "kind": "evidence",
+      "min_years": null
+    },
+    {
+      "id": "N2",
+      "text": "Has built tests (evals) for AI output quality.",
+      "priority": "nice",
+      "kind": "evidence",
+      "min_years": null
+    }
+  ],
+  "records": [
+    {
+      "candidate_id": "resume-04",
+      "requirement_id": "R1",
+      "status": "supported",
+      "quote": "Product Manager, PayNest, Apr 2021 - Present",
+      "reason": "Role dates add up to 7 years 7 months as product manager, meeting the 3 years required.",
+      "source": "resume-04.txt",
+      "step": "check_years",
+      "provider": "code",
+      "model": "date-rules",
+      "human_override": null,
+      "interview": null
+    },
+    {
+      "candidate_id": "resume-04",
+      "requirement_id": "R2",
+      "status": "not_found",
+      "quote": "",
+      "reason": "The resume does not mention shipping any AI or LLM feature to real users.",
+      "source": "resume-04.txt",
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "human_override": null,
+      "interview": null
+    },
+    {
+      "candidate_id": "resume-04",
+      "requirement_id": "R3",
+      "status": "supported",
+      "quote": "Used SQL daily to find drop-off points.",
+      "reason": "The resume states directly that the candidate used SQL to analyze product data.",
+      "source": "resume-04.txt",
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "human_override": null,
+      "interview": null
+    },
+    {
+      "candidate_id": "resume-04",
+      "requirement_id": "R4",
+      "status": "supported",
+      "quote": "Ran 25 A/B tests on the payment flow.",
+      "reason": "The resume confirms the candidate has run A/B tests.",
+      "source": "resume-04.txt",
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "human_override": null,
+      "interview": null
+    },
+    {
+      "candidate_id": "resume-04",
+      "requirement_id": "R5",
+      "status": "supported",
+      "quote": "Led 7 engineers and 2 designers to rebuild checkout.",
+      "reason": "The candidate led work with engineering and design.",
+      "source": "resume-04.txt",
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "human_override": null,
+      "interview": null
+    },
+    {
+      "candidate_id": "resume-04",
+      "requirement_id": "R6",
+      "status": "supported",
+      "quote": "Held monthly merchant interviews.",
+      "reason": "The candidate has conducted user research in the form of merchant interviews.",
+      "source": "resume-04.txt",
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "human_override": null,
+      "interview": null
+    },
+    {
+      "candidate_id": "resume-04",
+      "requirement_id": "N1",
+      "status": "not_found",
+      "quote": "",
+      "reason": "The resume does not mention B2B SaaS experience.",
+      "source": "resume-04.txt",
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "human_override": null,
+      "interview": null
+    },
+    {
+      "candidate_id": "resume-04",
+      "requirement_id": "N2",
+      "status": "not_found",
+      "quote": "",
+      "reason": "There is no mention of building tests or evals for AI output quality.",
+      "source": "resume-04.txt",
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "human_override": null,
+      "interview": null
+    }
+  ],
+  "flags": [],
+  "trace": [
+    {
+      "step": "extract_evidence",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "ms": 0,
+      "ok": true,
+      "error": null
+    }
+  ]
+}
