@@ -654,6 +654,55 @@ class Fallback(unittest.TestCase):
             llm.complete("s", "u")
         self.assertEqual(tried, ["silent", "quick", "quick"])
 
+    def play(self, *replies, retry_after="10"):
+        """Each model request gets the next status. Returns (answered, requests made, pauses)."""
+        statuses, tried, pauses, clock = list(replies), [], [], [1000.0]
+
+        class Reply:
+            text, headers = "slow down", {"retry-after": retry_after}
+
+            def __init__(self, status):
+                self.status_code = status
+
+            def json(self):
+                return {"choices": [{"message": {"content": "fine"}}]}
+
+        def fake_call(provider, model, system, user, json_mode):
+            tried.append(model)
+            return Reply(statuses.pop(0) if statuses else 429)
+
+        def fake_sleep(seconds):
+            pauses.append(round(seconds))
+            clock[0] += seconds
+
+        settings = {"PROVIDER_ORDER": "groq", "GROQ_API_KEY": "test", "GROQ_MODELS": "big,small"}
+        with mock.patch.dict(os.environ, settings), mock.patch.object(llm, "call_model", fake_call), \
+                mock.patch.object(llm.time, "sleep", fake_sleep), \
+                mock.patch.object(llm.time, "time", lambda: clock[0]), \
+                mock.patch.dict(llm._blocked_until, clear=True):
+            try:
+                llm.complete("s", "u")
+                answered = True
+            except llm.LLMError as error:
+                answered = False
+                self.message = str(error)
+        return answered, len(tried), pauses
+
+    def test_a_short_rate_limit_is_waited_out(self):
+        self.assertEqual(self.play(429, 429, 200), (True, 3, [11]))
+
+    def test_a_long_rate_limit_fails_at_once_and_says_why(self):
+        self.assertEqual(self.play(429, 429, retry_after="3600"), (False, 2, []))
+        self.assertIn("rate limited", self.message)
+
+    def test_waiting_stops_after_a_few_tries(self):
+        answered, requests_made, pauses = self.play(retry_after="1")
+        self.assertEqual((answered, requests_made, pauses), (False, 8, [5, 5, 5]))
+
+    def test_other_failures_are_not_waited_on(self):
+        self.assertEqual(self.play(500, 500), (False, 2, []))
+        self.assertNotIn("rate limited", self.message)
+
 
 class Contract(Base):
     def keys(self, item, names):

@@ -124,23 +124,23 @@ Read these numbers with care:
 
 ### Groq as the fallback
 
-If a Gemini model is rate limited, fails or stops responding, the next model is tried, then Groq. With every Gemini model made to return HTTP 429, a request was answered by Groq's `openai/gpt-oss-120b`.
+If a Gemini model is rate limited, fails or stops responding, the next model is tried, then Groq. With every Gemini model made to return HTTP 429, a request was answered by Groq's `openai/gpt-oss-120b`. When every model is rate limited, Resift waits for the limit to clear (up to about a minute per request) and tries again.
 
 We also turned Gemini off and ran on Groq's free tier alone (01/01/2027). It is a backup, not an equal replacement:
 
 | Groq only | Result |
 |---|---|
-| Screening, 30 seconds between resumes (one run) | 10 of 12 correct, both flags raised. Missed `resume-02` `R2` (expected `unclear`, got `not_found`) and `resume-06` `R3` (expected `unclear`, got `supported`) |
-| Screening, no pauses | Run 1: 11 of 12. Run 2: 3 of 12, with five resumes not screened because of rate limits. Run 3 stopped at the requirements step |
-| Interview, report and pool questions (with pauses) | All returned answers. The interview controller took a different path from the demo script and reached the contradiction one turn later |
+| Screening at full speed, two runs back to back | 10 of 12 and 9 of 12, both flags raised. All 16 resumes were screened, although rate limits made the second run slower (6.7 s per resume on average, 15.4 s at most) |
+| Screening with 30 seconds between resumes, one run | 10 of 12, both flags raised |
+| Interview, report and pool questions, with pauses | All returned answers. The interview controller took a different path from the demo script and reached the contradiction one turn later |
 
-The interview, report and pool answers were not scored.
+That is 29 of 36 over the three screening runs, against 35 of 36 with Gemini answering. Groq's misses: `resume-02` `R2` expected `unclear`, got `not_found` (all three runs); `resume-06` `R3` expected `unclear`, got `supported` (two runs); `resume-07` `R5` expected `not_found`, got `unclear` (two runs). The interview, report and pool answers were not scored.
 
 ## Limitations
 
 - A matching quote shows what the resume says, not that it is true
 - AI extraction can miss or misread evidence, so review it
-- Free API rate limits can slow or stop screening, especially when Gemini is unavailable and Groq is on its own
+- Free API rate limits can slow screening, and their daily caps can stop it. This is most likely when Gemini is unavailable and Groq is on its own
 - Scanned PDFs cannot be read, and PDFs with columns or sidebars may be read out of order
 - Blind mode finds the name on the first line, so a PDF that starts with something else may not have it hidden
 - Blind mode does not catch a college name written outside an education line or section

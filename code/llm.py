@@ -56,6 +56,8 @@ PROVIDERS = {
 
 TIMEOUT_SECONDS = 45
 REST_AFTER_TIMEOUT = 600
+RATE_LIMIT_WAIT = 65  # seconds one request may wait, in total, for rate limits to clear
+RATE_LIMIT_ROUNDS = 3  # waits per request; free tiers also count requests per day
 _blocked_until = {}  # (provider, model) -> time when it may be tried again
 
 
@@ -141,48 +143,65 @@ def complete(system, user, json_mode=False, validate=None):
 
     attempts = []
     bad_providers = set()
+    order, waited = ready + resting, 0
 
-    for provider, model in ready + resting:
-        if provider in bad_providers:
-            continue
+    for round_number in range(RATE_LIMIT_ROUNDS + 1):
+        limited = {}  # (provider, model) -> when it said it can be tried again
 
-        def failed(reason):
-            attempts.append({"provider": provider, "model": model, "error": reason})
+        for provider, model in order:
+            if provider in bad_providers:
+                continue
 
-        try:
-            response = call_model(provider, model, system, user, json_mode)
-        except requests.RequestException as exc:
-            failed(type(exc).__name__)
-            if isinstance(exc, requests.Timeout):
-                # Try the others first for a while, so one silent model is not waited on every call.
-                _blocked_until[(provider, model)] = time.time() + REST_AFTER_TIMEOUT
-            continue
+            def failed(reason):
+                attempts.append({"provider": provider, "model": model, "error": reason})
 
-        status = response.status_code
-        if status != 200:
-            detail = response.text[:300]
-            failed(f"HTTP {status}: {detail}")
-            if status == 401 or (status == 400 and "api key" in detail.lower()):
-                bad_providers.add(provider)  # the key is wrong, skip this provider
-            elif status == 429:
-                _blocked_until[(provider, model)] = time.time() + _retry_after(response)
-            elif status in (403, 404):
-                _blocked_until[(provider, model)] = time.time() + 3600
-            continue
+            try:
+                response = call_model(provider, model, system, user, json_mode)
+            except requests.RequestException as exc:
+                failed(type(exc).__name__)
+                if isinstance(exc, requests.Timeout):
+                    # Try the others first for a while, so one silent model is not waited on every call.
+                    _blocked_until[(provider, model)] = time.time() + REST_AFTER_TIMEOUT
+                continue
 
-        try:
-            text = response.json()["choices"][0]["message"]["content"]
-            text = re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip()
-            if not text:
-                raise ValueError("empty answer")
-            data = _parse_json(text) if json_mode else text
-            if validate and not validate(data):
-                raise ValueError("answer failed validation")
-        except (KeyError, IndexError, TypeError, ValueError) as exc:
-            failed(f"bad answer: {exc}")
-            continue
+            status = response.status_code
+            if status != 200:
+                detail = response.text[:300]
+                failed(f"HTTP {status}: {detail}")
+                if status == 401 or (status == 400 and "api key" in detail.lower()):
+                    bad_providers.add(provider)  # the key is wrong, skip this provider
+                elif status == 429:
+                    limited[(provider, model)] = time.time() + _retry_after(response)
+                    _blocked_until[(provider, model)] = limited[(provider, model)]
+                elif status in (403, 404):
+                    _blocked_until[(provider, model)] = time.time() + 3600
+                continue
 
-        attempts.append({"provider": provider, "model": model, "error": None})
-        return Result(text, data, provider, model, attempts)
+            try:
+                text = response.json()["choices"][0]["message"]["content"]
+                text = re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip()
+                if not text:
+                    raise ValueError("empty answer")
+                data = _parse_json(text) if json_mode else text
+                if validate and not validate(data):
+                    raise ValueError("answer failed validation")
+            except (KeyError, IndexError, TypeError, ValueError) as exc:
+                failed(f"bad answer: {exc}")
+                continue
 
-    raise LLMError("Every model failed. See .attempts for the reasons.", attempts)
+            attempts.append({"provider": provider, "model": model, "error": None})
+            return Result(text, data, provider, model, attempts)
+
+        # Nothing answered. A per-minute limit clears soon, so wait for it; a daily one does not.
+        limited = {c: until for c, until in limited.items() if c[0] not in bad_providers}
+        if not limited or round_number == RATE_LIMIT_ROUNDS:
+            break
+        pause = max(5, min(limited.values()) - time.time() + 1)
+        if waited + pause > RATE_LIMIT_WAIT:
+            break
+        time.sleep(pause)
+        waited += pause
+        order = [c for c in candidates if c in limited]
+
+    reason = "The free models are rate limited. Wait a minute and try again." if limited else "See .attempts for the reasons."
+    raise LLMError("Every model failed. " + reason, attempts)
