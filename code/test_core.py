@@ -133,6 +133,10 @@ class Years(unittest.TestCase):
         text = "Senior Product Manager, A\nJanuary 2020 – Present"
         self.assertEqual(self.check(text)["status"], "supported")
 
+    def test_one_month_is_singular(self):
+        reason = self.check("Product Manager, A, Jan 2025 - Jan 2027")["reason"]
+        self.assertIn("2 years 1 month as", reason)
+
     def test_unreadable_dates_are_unclear(self):
         self.assertEqual(self.check("Product Manager, A, 2019 - 2025")["status"], "unclear")
 
@@ -155,6 +159,12 @@ class Screener(Base):
         self.assertTrue(any("Lakeview" in q for q in result["profile"]["qualifications"]))
         for secret in ("Ananya", "example.com", "Lakeview"):
             self.assertNotIn(secret, self.prompts[0])
+
+    def test_summary_does_not_repeat_a_contradicted_claim(self):
+        self.model_says(answer([("R1", "supported", ""), ("R2", "not_found", ""), ("R3", "not_found", "")],
+                               summary="They have 5 years of product experience. They led a team."))
+        result = core.screen("resume-06.txt", sample("resume-06.txt"), REQUIREMENTS)
+        self.assertEqual(result["summary"], f"They led a team. {checks.DATES_DIFFER}")
 
     def test_hidden_instruction_never_reaches_the_model(self):
         self.model_says(answer([("R1", "not_found", ""), ("R2", "not_found", ""),

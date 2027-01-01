@@ -57,10 +57,14 @@ REQUIREMENTS_PROMPT = (
 
 SCREENER_PROMPT = (
     "Given requirements and a resume, return a two-to-three sentence factual summary, a profile "
-    "and one record for EVERY requirement ID. status supported: the resume states it directly, "
-    "and quote is copied exactly from one line. status unclear: mentioned or listed without an "
-    "example of use, or ambiguous. status not_found: nothing relevant, quote empty. "
-    "reason is one sentence. Return "
+    "and one record for EVERY requirement ID. status supported: the resume states directly that "
+    "the candidate did it, and quote is copied exactly from one line. status unclear: mentioned or "
+    "listed without an example of use, or ambiguous, or the candidate only joined, attended or "
+    "helped with work that others ran; copy the line that mentions it into quote, including a line "
+    "in a skills list. Related skills, keywords or broad responsibilities that do not show the "
+    "thing itself are unclear too. status not_found: nothing relevant, quote empty. "
+    "reason is one sentence. "
+    "In the summary, describe roles and their dates; never state a total number of years. Return "
     '{"summary": "", "profile": {"skills": [""], "experience": [{"title": "", "company": "", '
     '"start": "", "end": "", "bullets": [""]}], "projects": [""], "qualifications": [""]}, '
     '"records": [{"requirement_id": "", "status": "supported|unclear|not_found", '
@@ -333,12 +337,16 @@ def screen(source_name: str, resume_text: str, requirements: list) -> dict:
         + checks.education_details(clean)))
     name = checks.find_name(clean)
 
+    summary = _text(data["summary"])
+    if any(flag["type"] == "date_conflict" for flag in flags):
+        summary = checks.drop_year_claims(summary)
+
     return {
         "candidate_id": candidate_id,
         "name": name[0] if name else candidate_id,
         "source": source_name,
         "resume_text": original,
-        "summary": _text(data["summary"]),
+        "summary": summary,
         "profile": profile,
         "group": checks.group_for(records, requirements),
         "requirements": copy.deepcopy(requirements),

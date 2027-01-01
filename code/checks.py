@@ -267,6 +267,10 @@ def _summary(text: str) -> str:
     return ""
 
 
+def _count(number: int, unit: str) -> str:
+    return f"{number} {unit}" if number == 1 else f"{number} {unit}s"
+
+
 def check_years(requirement: dict, text: str, today: date | None = None) -> dict:
     """Judge a years-of-experience requirement from role dates, never from the model.
 
@@ -312,7 +316,7 @@ def check_years(requirement: dict, text: str, today: date | None = None) -> dict
         previous = stripped
 
     months = len(worked)
-    length = f"{months // 12} years {months % 12} months"
+    length = f"{_count(months // 12, 'year')} {_count(months % 12, 'month')}"
     if latest and months >= needed * 12:
         return result("supported", latest[1],
                       f"Role dates add up to {length} as {title}, meeting the {needed} years required.")
@@ -326,6 +330,17 @@ def check_years(requirement: dict, text: str, today: date | None = None) -> dict
     if unread or not any_dates:
         return result("unclear", "", "The role dates could not be read.")
     return result("not_found", "", f"Role dates show {length} as {title}; {needed} years are required.")
+
+
+YEAR_CLAIM = re.compile(
+    r"\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s*\+?[ -]?(?:years?|yrs?)\b", re.I)
+DATES_DIFFER = "The years claimed in the resume do not match its role dates; see the date flag."
+
+
+def drop_year_claims(summary: str) -> str:
+    """Remove sentences stating a number of years, and say why."""
+    kept = [s for s in re.split(r"(?<=[.!?])\s+", summary.strip()) if s and not YEAR_CLAIM.search(s)]
+    return " ".join(kept + [DATES_DIFFER])
 
 
 # ----------------------------------------------------------------------- group
