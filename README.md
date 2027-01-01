@@ -123,4 +123,21 @@ Not measured yet.
 
 ## Team
 
-- _Your name and LinkedIn_
+<table align="center">
+  <tr>
+    <td align="center" width="240"><b>Nilutpal</b></td>
+    <td align="center" width="240"><b>Laxmi</b></td>
+  </tr>
+</table>
+
+## Hackathon
+
+| | |
+|---|---|
+| **Event** | Product Space's Agentic AI Hackathon '27 |
+| **Problem statement** | 3, HireFlow: AI that helps hiring teams screen and interview |
+| **Dates** | 01/01/2027 to 01/03/2027 |
+
+---
+
+<p align="center">Built by <b>Nilutpal</b> &amp; <b>Laxmi</b><br><i>Every hiring claim, with receipts.</i></p>
