@@ -1,6 +1,8 @@
-# Resift
+<p align="center"><img src="assets/logo.png" alt="Resift logo: a receipt with one highlighted line" width="128"></p>
 
-**Every hiring claim, with receipts.**
+<h1 align="center">Resift</h1>
+
+<p align="center"><b>Every hiring claim, with receipts.</b></p>
 
 > Built for Product Space's Agentic AI Hackathon '27 (01/01–01/03/2027), Problem Statement 3: HireFlow.
 
@@ -90,6 +92,7 @@ On public deployments (see [docs/deploy.md](docs/deploy.md)), the app starts in 
 ## Project structure
 
 ```
+assets/        logo, favicon and social preview image
 code/          logic, model client, Streamlit app, and demo script
 code/cache/    cached fictional demo runs for DEMO_MODE=1
 docs/          wireframe, screenshots, bug log, and deploy guide

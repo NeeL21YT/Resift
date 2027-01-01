@@ -8,6 +8,7 @@ or hire/reject recommendations.
 """
 from __future__ import annotations
 
+import base64
 import copy
 import hmac
 import html
@@ -32,6 +33,8 @@ import core  # noqa: E402
 
 SAMPLE_DIR = CODE_DIR.parent / "sample-data"
 SAMPLE_JD = SAMPLE_DIR / "job-description.txt"
+ASSET_DIR = CODE_DIR.parent / "assets"
+FAVICON_PATH = ASSET_DIR / "favicon.png"
 EVAL_RESULTS_PATH = CODE_DIR / "eval-results.txt"
 MAX_UPLOAD_BYTES = 200_000
 PW_MAX_FAILURES = 5
@@ -71,6 +74,7 @@ CSS = """
     border-bottom: 1px solid rgba(148, 163, 184, 0.35);
     margin-bottom: 0.75rem;
   }
+  .resift-logo { width: 2rem; height: 2rem; margin-right: 0.55rem; vertical-align: -0.4rem; }
   .resift-title { font-size: 1.5rem; font-weight: 700; color: inherit; letter-spacing: -0.02em; }
   .resift-tagline { font-size: 0.92rem; color: inherit; opacity: 0.75; margin-left: 0.55rem; font-weight: 400; }
   .resift-notice {
@@ -532,6 +536,13 @@ def _render_batch_progress(container, rows: list[dict]) -> None:
     container.markdown("".join(html_rows), unsafe_allow_html=True)
 
 
+def _logo_html() -> str:
+    if not FAVICON_PATH.exists():
+        return ""
+    data = base64.b64encode(FAVICON_PATH.read_bytes()).decode("ascii")
+    return f'<img class="resift-logo" src="data:image/png;base64,{data}" alt="">'
+
+
 def _render_header() -> None:
     demo_locked = _get_secret("DEMO_MODE") == "1"
     app_password = _get_secret("APP_PASSWORD")
@@ -547,7 +558,7 @@ def _render_header() -> None:
         )
         st.markdown(
             '<div class="resift-topbar">'
-            '<div><span class="resift-title">Resift</span>'
+            f'<div>{_logo_html()}<span class="resift-title">Resift</span>'
             '<span class="resift-tagline">Every hiring claim, with receipts.</span></div>'
             '<div style="display:flex;gap:0.45rem;align-items:center;flex-wrap:wrap;">'
             f'{mode_pill}'
@@ -1642,7 +1653,12 @@ def _render_right_pane(blind: bool) -> None:
 
 
 def main() -> None:
-    st.set_page_config(page_title="Resift", layout="wide", initial_sidebar_state="collapsed")
+    st.set_page_config(
+        page_title="Resift",
+        page_icon=str(FAVICON_PATH) if FAVICON_PATH.exists() else None,
+        layout="wide",
+        initial_sidebar_state="collapsed",
+    )
     st.markdown(CSS, unsafe_allow_html=True)
     try:
         _init_state()
