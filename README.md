@@ -122,11 +122,25 @@ Read these numbers with care:
 - **Only screening is scored** here, not the interview controller, evaluation report, or pool questions.
 - Seconds per resume exclude the requirements extraction step; a model that stops responding is waited on for up to 45 seconds before fallback, so cold starts can be much slower.
 
+### Groq as the fallback
+
+If a Gemini model is rate limited, fails or stops responding, the next model is tried, then Groq. With every Gemini model made to return HTTP 429, a request was answered by Groq's `openai/gpt-oss-120b`.
+
+We also turned Gemini off and ran on Groq's free tier alone (01/01/2027). It is a backup, not an equal replacement:
+
+| Groq only | Result |
+|---|---|
+| Screening, 30 seconds between resumes (one run) | 10 of 12 correct, both flags raised. Missed `resume-02` `R2` (expected `unclear`, got `not_found`) and `resume-06` `R3` (expected `unclear`, got `supported`) |
+| Screening, no pauses | Run 1: 11 of 12. Run 2: 3 of 12, with five resumes not screened because of rate limits. Run 3 stopped at the requirements step |
+| Interview, report and pool questions (with pauses) | All returned answers. The interview controller took a different path from the demo script and reached the contradiction one turn later |
+
+The interview, report and pool answers were not scored.
+
 ## Limitations
 
 - A matching quote shows what the resume says, not that it is true
 - AI extraction can miss or misread evidence, so review it
-- Free API rate limits can slow or stop screening
+- Free API rate limits can slow or stop screening, especially when Gemini is unavailable and Groq is on its own
 - Scanned PDFs cannot be read, and PDFs with columns or sidebars may be read out of order
 - Blind mode finds the name on the first line, so a PDF that starts with something else may not have it hidden
 - Blind mode does not catch a college name written outside an education line or section
