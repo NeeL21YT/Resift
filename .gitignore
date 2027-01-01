@@ -2,3 +2,4 @@ resift-plan/
 .env
 .DS_Store
 .venv/
+docs/post*
