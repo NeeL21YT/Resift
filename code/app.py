@@ -569,7 +569,7 @@ def _render_header() -> None:
                 st.session_state["demo_mode"] = True
                 st.session_state["show_pw_prompt"] = False
             elif app_password and not st.session_state["live_unlocked"]:
-                st.session_state["show_pw_prompt"] = True
+                st.session_state["show_pw_prompt"] = not st.session_state["show_pw_prompt"]
             else:
                 st.session_state["demo_mode"] = False
                 st.session_state["show_pw_prompt"] = False
