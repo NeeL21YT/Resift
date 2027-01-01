@@ -1,14 +1,17 @@
 """The contract between the screen and the logic. The screen imports only this file.
 
-REAL: extract_requirements, screen, mask, override, save_screening, load_screenings.
-STILL FAKE (later stages): interview_plan, next_step, evaluate, ask_pool.
+REAL: extract_requirements, screen, mask, interview_plan, next_step, override,
+save_screening, load_screenings.
+STILL FAKE (stage 6): evaluate, ask_pool.
 
 Blind mode, for the screen: a Screening holds the real data. When blind mode is on,
 hide "name" and profile["qualifications"], show mask(resume_text), and pass each
 quote through mask() before showing or highlighting it.
 
 next_step: "requirement_id" and "question" are what to ask next. "action" and the
-two quotes describe the answer just given, which is history[-1].
+two quotes describe the answer just given, which is history[-1]. When action is "done",
+the outcome of that last answer is in its record's "interview". Pass the returned
+"screening" into the next call.
 """
 from __future__ import annotations
 
@@ -31,7 +34,10 @@ LLM_CACHE_DIR = CACHE_DIR / "llm"
 STATUSES = ("supported", "unclear", "not_found")
 PRIORITIES = ("must", "nice")
 KINDS = ("experience_years", "evidence")
-FAKE = "fake"
+ACTIONS = ("probe", "covered", "contradiction", "move_on", "done")
+MAX_TURNS = 3  # the opening answer and two follow-ups
+FOLLOW_UP_QUESTION = ("Could you walk me through one specific example: "
+                      "what you did yourself, and what came of it?")
 
 _demo_mode = False
 
@@ -56,6 +62,26 @@ SCREENER_PROMPT = (
     '"start": "", "end": "", "bullets": [""]}], "projects": [""], "qualifications": [""]}, '
     '"records": [{"requirement_id": "", "status": "supported|unclear|not_found", '
     '"quote": "", "reason": ""}]}.')
+
+PLANNER_PROMPT = (
+    "Write one question for each item, must-haves first. Refer to this candidate's own background. "
+    "Ask for a specific example with their own actions and a result. Be neutral, not accusing. "
+    "For a date conflict, ask them to walk through the timeline. Add why it is asked and two or "
+    "three things a good answer includes. Return "
+    '{"questions": [{"requirement_id": "", "question": "", "why": "", '
+    '"good_answer_includes": [""]}]}.')
+
+CONTROLLER_PROMPT = (
+    "You run an interview. Judge the latest answer for the current requirement and choose one "
+    "action. probe: the answer lacks a concrete example, the candidate's own actions or a result; "
+    "ask a deeper question. covered: it gives all three; copy the proving words into answer_quote. "
+    "contradiction: it conflicts with the resume; copy the words from both into answer_quote and "
+    "resume_quote, and ask neutrally. move_on: still weak after two probes. done: nothing is left. "
+    "Give a one-sentence reason and the next question. For probe and contradiction the question is "
+    "about the current requirement; for covered and move_on it is about the next open one. Set "
+    "requirement_id to the requirement the question is about. Return "
+    '{"action": "probe|covered|contradiction|move_on|done", "requirement_id": "", "question": "", '
+    '"reason": "", "answer_quote": "", "resume_quote": ""}.')
 
 
 class NotInDemoCache(RuntimeError):
@@ -291,74 +317,169 @@ def screen(source_name: str, resume_text: str, requirements: list) -> dict:
     }
 
 
-# ---------------------------------------- placeholders for stages 5 and 6 ----
+# ----------------------------------------------------------- interview planner
 
-def _open_records(screening: dict) -> list:
-    """Records still needing an answer, must-haves first."""
+def _targets(screening: dict) -> list:
+    """Records to ask about: the weak ones, must-haves first.
+
+    If nothing is weak, two supported must-haves for depth questions.
+    """
     musts = {r["id"] for r in screening["requirements"] if r["priority"] == "must"}
-    still_open = [
-        r for r in screening["records"]
-        if effective_status(r) != "supported"
-        and (r["interview"] is None or r["interview"]["status"] == "still_open")
-    ]
-    return sorted(still_open, key=lambda r: r["requirement_id"] not in musts)
+    records = sorted(screening["records"], key=lambda r: r["requirement_id"] not in musts)
+    return [r for r in records if effective_status(r) != "supported"] or records[:2]
 
 
-def _placeholder_question(screening: dict, requirement_id: str) -> str:
-    text = next((r["text"] for r in screening["requirements"] if r["id"] == requirement_id),
-                requirement_id)
-    return f"Tell me about a specific time that shows this: {text} What did you do, and what came of it?"
+def _requirement_text(screening: dict, requirement_id: str) -> str:
+    return next((r["text"] for r in screening["requirements"] if r["id"] == requirement_id), "")
+
+
+def _blind_json(screening: dict, payload: dict) -> str:
+    return checks.redact(json.dumps(payload, ensure_ascii=False), screening["resume_text"])
+
+
+def _plan_ok(ids: list):
+    def validate(data):
+        questions = data["questions"]
+        if sorted(str(q["requirement_id"]) for q in questions) != sorted(ids):
+            return False
+        return all(_text_raw(q["question"]) and _text_raw(q["why"])
+                   and _texts(q["good_answer_includes"]) for q in questions)
+    return validate
+
+
+def _plan(screening: dict, trace: list) -> list:
+    targets = _targets(screening)
+    if not targets:
+        return []
+    must = {r["id"] for r in screening["requirements"] if r["priority"] == "must"}
+    depth = all(effective_status(r) == "supported" for r in targets)
+    # Education and flag quotes are left out: the model must not see either.
+    profile = {k: v for k, v in screening["profile"].items() if k != "qualifications"}
+    payload = {
+        "kind": "depth questions on supported requirements" if depth else "weak requirements",
+        "items": [{"requirement_id": r["requirement_id"],
+                   "requirement": _requirement_text(screening, r["requirement_id"]),
+                   "priority": "must" if r["requirement_id"] in must else "nice",
+                   "status": effective_status(r), "reason": r["reason"],
+                   "resume_quote": r["quote"]} for r in targets],
+        "date_conflicts": [f["message"] for f in screening["flags"] if f["type"] == "date_conflict"],
+        "profile": profile,
+    }
+    ids = [r["requirement_id"] for r in targets]
+    data, _, _ = _ask("interview_plan", f"{PLANNER_PROMPT}\n{SHARED_RULES}",
+                      _data(_blind_json(screening, payload)), _plan_ok(ids), trace)
+    by_id = {str(q["requirement_id"]): q for q in data["questions"]}
+    return [{"requirement_id": rid,
+             "question": _text(by_id[rid]["question"]),
+             "why": _text(by_id[rid]["why"]),
+             "good_answer_includes": _texts(by_id[rid]["good_answer_includes"])[:3]}
+            for rid in ids]
 
 
 def interview_plan(screening: dict) -> list:
-    return [{"requirement_id": r["requirement_id"],
-             "question": _placeholder_question(screening, r["requirement_id"]),
-             "why": f"The resume evidence for this is marked {effective_status(r)}.",
-             "good_answer_includes": ["A specific example", "Their own actions", "A result"]}
-            for r in _open_records(screening)]
+    return _plan(screening, [])
+
+
+# ------------------------------------------------------ interview controller
+
+def _decision_ok(data) -> bool:
+    return data["action"] in ACTIONS and bool(_text_raw(data["reason"]))
+
+
+def _step(action, requirement_id, question, reason, answer_quote, resume_quote, screening) -> dict:
+    return {"action": action, "requirement_id": requirement_id, "question": question,
+            "reason": reason, "answer_quote": answer_quote, "resume_quote": resume_quote,
+            "screening": screening}
 
 
 def next_step(screening: dict, history: list) -> dict:
+    """Choose the next move after the latest answer. The model proposes, code checks."""
     updated = copy.deepcopy(screening)
-    action, reason, answer_quote, resume_quote = "probe", "Opening question.", "", ""
-    asked = ""
+    trace = updated["trace"]
 
-    if history:
-        turn = history[-1]
-        asked = turn["requirement_id"]
-        answer = turn["answer"]
-        record = next(r for r in updated["records"] if r["requirement_id"] == asked)
-        probes = sum(1 for t in history if t["requirement_id"] == asked)
-        if "joined in" in answer.lower():
-            action, reason = "contradiction", "Placeholder: the answer may conflict with the resume."
-            answer_quote, resume_quote = answer, record["quote"]
-        elif any(c.isdigit() for c in answer):
-            action, reason = "covered", "Placeholder: the answer includes figures."
-            answer_quote = answer
-        elif probes > 2:
-            action, reason = "move_on", "Placeholder: still vague after two probes."
-        else:
-            reason = "Placeholder: the answer has no concrete example."
-        status = {"covered": "covered", "contradiction": "contradiction"}.get(action, "still_open")
-        record["interview"] = {"status": status, "quote": answer_quote}
+    if not history:
+        plan = _plan(updated, trace)
+        if not plan:
+            return _step("done", "", "", "There is nothing to ask about.", "", "", updated)
+        return _step("probe", plan[0]["requirement_id"], plan[0]["question"],
+                     f"Opening question. {plan[0]['why']}", "", "", updated)
 
-    # Stay on the same requirement to probe or clarify, otherwise take the next open one.
-    if history and action in ("probe", "contradiction"):
-        next_id = asked
+    asked = history[-1]["requirement_id"]
+    record = next((r for r in updated["records"] if r["requirement_id"] == asked), None)
+    if record is None:
+        raise ValueError(f"No record for requirement: {asked!r}")
+    own_turns = [t for t in history if t["requirement_id"] == asked]
+    asked_ids = {t["requirement_id"] for t in history}
+    upcoming = [r["requirement_id"] for r in _targets(updated) if r["requirement_id"] not in asked_ids]
+
+    resume = updated["resume_text"]
+    answer = history[-1]["answer"].replace("\r\n", "\n")
+    clean_answer, removed = checks.strip_instructions(answer)
+    for line in removed:
+        flag = {"type": "embedded_instruction", "quote": line,
+                "message": "An interview answer tried to instruct the AI; that line was kept from the model."}
+        if flag not in updated["flags"]:
+            updated["flags"].append(flag)
+
+    model_id = question = answer_quote = resume_quote = ""
+    if not clean_answer.strip():
+        action, reason = "probe", "No usable answer was given."
     else:
-        remaining = [r["requirement_id"] for r in _open_records(updated)
-                     if r["requirement_id"] != asked]
-        next_id = remaining[0] if remaining else ""
-        if not next_id and not history:
-            action, reason = "done", "Nothing is open."
-        elif not next_id and action == "move_on":
-            action = "done"
+        masked_resume = mask(checks.strip_instructions(resume)[0])
+        masked_answer = checks.redact(clean_answer, resume)
+        payload = {
+            "current_requirement": {"id": asked, "text": _requirement_text(updated, asked),
+                                    "resume_status": effective_status(record),
+                                    "resume_quote": record["quote"]},
+            "answers_so_far_on_it": len(own_turns),
+            "next_open_requirement": {"id": upcoming[0], "text": _requirement_text(updated, upcoming[0])}
+            if upcoming else None,
+            "turns": [{"question": t["question"],
+                       "answer": checks.strip_instructions(t["answer"])[0]} for t in own_turns],
+        }
+        user = _data(f"{_blind_json(updated, payload)}\n\nResume:\n{masked_resume}\n\n"
+                     f"Latest answer:\n{masked_answer}")
+        data, _, _ = _ask("next_step", f"{CONTROLLER_PROMPT}\n{SHARED_RULES}", user,
+                          _decision_ok, trace)
+        action, reason = data["action"], _text(data["reason"])
+        model_id, question = _text(data.get("requirement_id")), _text(data.get("question"))
+        answer_quote = checks.locate_quote(_text_raw(data.get("answer_quote")), masked_answer, answer) or ""
+        resume_quote = checks.locate_quote(_text_raw(data.get("resume_quote")), masked_resume, resume) or ""
 
-    return {"action": action, "requirement_id": next_id,
-            "question": _placeholder_question(updated, next_id) if next_id else "",
-            "reason": reason, "answer_quote": answer_quote, "resume_quote": resume_quote,
-            "screening": updated}
+        if action == "done":  # only code decides when the interview is over
+            action = "covered" if answer_quote else "move_on"
+        if ((action == "covered" and not answer_quote)
+                or (action == "contradiction" and not (answer_quote and resume_quote))):
+            action, question = "probe", ""
+            reason = "The proof could not be quoted exactly, so this stays open."
 
+    if action == "probe" and len(own_turns) >= MAX_TURNS:
+        action, reason = "move_on", "Still open after two follow-ups."
+
+    # The resume status is never changed. A noted contradiction stays until it is covered.
+    noted = record["interview"] and record["interview"]["status"] == "contradiction"
+    if action in ("covered", "contradiction"):
+        record["interview"] = {"status": action, "quote": answer_quote}
+    elif not noted:
+        record["interview"] = {"status": "still_open", "quote": answer_quote}
+
+    if action in ("probe", "contradiction") and len(own_turns) < MAX_TURNS:
+        if model_id != asked or not question:
+            question = FOLLOW_UP_QUESTION
+        return _step(action, asked, question, reason, answer_quote, resume_quote, updated)
+
+    remaining = [q for q in _plan(updated, trace) if q["requirement_id"] not in asked_ids]
+    if not remaining:
+        return _step("done", "", "", f"{reason} Nothing else is open.",
+                     answer_quote, resume_quote, updated)
+    following = remaining[0]
+    if model_id != following["requirement_id"] or not question:
+        question = following["question"]
+    return _step(action, following["requirement_id"], question, reason,
+                 answer_quote, resume_quote, updated)
+
+
+# ------------------------------------------------ placeholders for stage 6 ----
 
 def evaluate(screening: dict, notes: str) -> dict:
     records = screening["records"]

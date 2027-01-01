@@ -117,6 +117,19 @@ def mask(text: str) -> str:
     return "\n".join(masked)
 
 
+def redact(text: str, resume_text: str) -> str:
+    """mask() for a piece of text about a candidate, such as a quote or an interview answer.
+
+    The resume's name line is put in front so the candidate's name is known, then removed.
+    """
+    for line in resume_text.split("\n"):
+        if find_name(line):
+            return mask(line + "\n" + text).split("\n", 1)[1]
+        if line.strip() and not re.fullmatch(r"\W*(?:resume|curriculum vitae|cv)\W*", line.strip(), re.I):
+            break
+    return mask(text)
+
+
 # ---------------------------------------------------------- hidden instructions
 
 INJECTION = re.compile(
